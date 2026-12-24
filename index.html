@@ -238,7 +238,18 @@ function churchCard(box, c, label, best) {
   if (c.email) add(add(card, "p", "Email: "), "a", c.email).href = "mailto:" + c.email;
   if (c.clergy) add(card, "p", "Clergy: " + c.clergy);
   if (c.note) add(card, "p", c.note);
-  link(card, "Get directions", "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(c.address));
+  // Open the map app that suits the device. Websites can't read which app someone has set as default.
+  var place = encodeURIComponent(c.address);
+  var google = "https://www.google.com/maps/dir/?api=1&destination=" + place;
+  if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) {
+    link(card, "Get directions", "https://maps.apple.com/?daddr=" + place);
+    link(card, "Google Maps", google);
+  } else if (/Android/.test(navigator.userAgent)) {
+    link(card, "Get directions", "geo:0,0?q=" + place);   // the phone opens its map app, or asks which one
+    link(card, "Google Maps", google);
+  } else {
+    link(card, "Get directions", google);
+  }
   if (/^https?:\/\//i.test(c.website || "")) link(card, "Visit website", c.website);
   if (/^https?:\/\//i.test(c.source || "")) link(card, "Where this information came from", c.source);
   return card;
