@@ -107,17 +107,16 @@
 <section id="suggest" hidden>
   <h1>Suggest a listing</h1>
   <p>Know a location we're missing, or see something out of date? Tell us below.</p>
-  <form id="suggestForm">
-    <input id="sName" aria-label="Name of the location" placeholder="Name of the location" required>
-    <input id="sAddress" aria-label="Address" placeholder="Address" required>
-    <textarea id="sDetails" aria-label="Details" rows="4" placeholder="Mass times, phone, website, clergy, or what needs fixing"></textarea>
-    <input id="sSource" aria-label="Where we can confirm this" placeholder="Where can we confirm this? (link or contact)" required>
-    <button>Prepare my suggestion</button>
+  <form id="suggestForm" action="https://formsubmit.co/155300a2f3c0966fe42f60e68984846b" method="POST" target="_blank">
+    <input type="hidden" name="_subject" value="Listing suggestion">
+    <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+    <input name="Location" aria-label="Name of the location" placeholder="Name of the location" required>
+    <input name="Address" aria-label="Address" placeholder="Address" required>
+    <textarea name="Details" aria-label="Details" rows="4" placeholder="Mass times, phone, website, clergy, or what needs fixing"></textarea>
+    <input name="Confirm with" aria-label="Where we can confirm this" placeholder="Where can we confirm this? (link or contact)" required>
+    <button>Send suggestion</button>
   </form>
-  <div id="sResult" hidden>
-    <textarea id="sText" aria-label="Your suggestion" rows="7" readonly></textarea>
-    <p id="sHelp"></p>
-  </div>
+  <p class="muted">Sending opens FormSubmit, the service that delivers your message, in a new tab. Please don't include anything private.</p>
   <p><a href="#">Back to the map</a></p>
 </section>
 
@@ -127,15 +126,6 @@
   <button id="refine" type="button">Look up all addresses</button>
   <p id="refineStatus" class="muted" aria-live="polite"></p>
   <p><a id="download" download="churches.js" hidden>Download new churches.js</a></p>
-  <h2>Set up suggestion email</h2>
-  <p>Enter the address where suggestions should arrive. It is sent to FormSubmit and is not saved in this site.</p>
-  <form id="activateForm" method="POST" target="_blank">
-    <input id="activateEmail" type="email" aria-label="Your email address" placeholder="Your email address" required>
-    <input type="hidden" name="_subject" value="Listing suggestion setup test">
-    <input type="hidden" name="message" value="Setup test from your map site.">
-    <button>Send setup test</button>
-  </form>
-  <p><a href="#">Back to the map</a></p>
 </section>
 
 </main>
@@ -549,31 +539,7 @@ function drawMap() {
     .catch(function () { el("mapNote").textContent = "The map isn't available right now. You can still search by ZIP code or address."; });
 }
 
-// ---------- Suggestions ----------
-el("suggestForm").addEventListener("submit", function (e) {
-  e.preventDefault();
-  var text = "Location: " + el("sName").value + "\nAddress: " + el("sAddress").value +
-             "\nDetails: " + el("sDetails").value + "\nConfirm with: " + el("sSource").value;
-  el("sText").value = text;
-  el("sResult").hidden = false;
-  var help = el("sHelp");
-  help.textContent = "";
-  if (CONTACT_EMAIL) {
-    add(help, "a", "Send by email").href = "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent("Listing suggestion") + "&body=" + encodeURIComponent(text);
-  } else if (REPO_URL) {
-    var a = add(help, "a", "Send it here (free GitHub account needed)");
-    a.href = REPO_URL + "/issues/new?body=" + encodeURIComponent(text); a.target = "_blank"; a.rel = "noopener";
-  } else {
-    help.textContent = "Copy the text above and send it to the person who shared this site with you.";
-    el("sText").select();
-  }
-});
-
 // ---------- Site owner tool (add #admin to the web address) ----------
-el("activateForm").addEventListener("submit", function () {
-  // The address goes only into this one submission
-  this.action = "https://formsubmit.co/" + encodeURIComponent(el("activateEmail").value.trim()).replace("%40", "@");
-});
 el("refine").addEventListener("click", function () {
   var button = el("refine"), i = 0, missed = 0;
   button.disabled = true;
