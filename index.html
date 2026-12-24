@@ -31,7 +31,10 @@
   a { color:var(--g); }
   [hidden] { display:none; }
   fieldset { border:0; padding:0; margin:14px 0 0; display:flex; flex-wrap:wrap; gap:6px 16px; }
-  fieldset input { width:auto; margin:0 6px 0 0; accent-color:var(--g); }
+  fieldset input { -webkit-appearance:none; appearance:none; width:18px; height:18px; padding:0; margin:0 8px 0 0; vertical-align:-3px;
+                   border:1px solid var(--g); border-radius:0; background:#000 center / 100% 100% no-repeat; cursor:pointer; }
+  fieldset input:checked { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3 3L15 15M15 3L3 15' stroke='%2333ff66' stroke-width='2'/%3E%3C/svg%3E"); }
+  fieldset input:focus-visible { outline:2px solid var(--g); outline-offset:2px; }
   #map { display:block; width:100%; height:auto; margin-top:20px; border:1px solid var(--line);
     background:linear-gradient(var(--g),var(--g)) 0 0/24px 2px, linear-gradient(var(--g),var(--g)) 0 0/2px 24px,
                linear-gradient(var(--g),var(--g)) 100% 100%/24px 2px, linear-gradient(var(--g),var(--g)) 100% 100%/2px 24px;
