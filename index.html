@@ -28,6 +28,7 @@
                linear-gradient(var(--g),var(--g)) 100% 100%/24px 2px, linear-gradient(var(--g),var(--g)) 100% 100%/2px 24px;
     background-repeat:no-repeat; }
   #map .country { fill:none; stroke:#1f9e47; stroke-width:1; vector-effect:non-scaling-stroke; }
+  #map .lake { fill:#000; stroke:#1f9e47; stroke-width:1; vector-effect:non-scaling-stroke; }
   #map .border { fill:none; stroke:var(--line); stroke-width:1; vector-effect:non-scaling-stroke; }
   #map { touch-action:pan-y; cursor:grab; user-select:none; }
   #map.zoomed { touch-action:none; }
@@ -481,10 +482,15 @@ function drawMap() {
     .then(function () {
       return Promise.all(["world-atlas@2/countries-50m.json", "us-atlas@3/states-10m.json"].map(function (file) {
         return fetch(cdn + file).then(function (r) { if (!r.ok) throw new Error(); return r.json(); });
-      }));
+      }).concat(
+        // Great Lakes shorelines (Natural Earth). The map still works if this file can't be loaded.
+        fetch("https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_lakes.geojson")
+          .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+          .catch(function () { return null; })
+      ));
     })
     .then(function (data) {
-      var world = data[0], us = data[1];
+      var world = data[0], us = data[1], lakes = data[2];
       var svg = el("map");
       function shape(tag, attrs) {
         var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -498,6 +504,16 @@ function drawMap() {
       var countries = topojson.feature(world, world.objects.countries).features.filter(function (f) { return f.properties.name !== "Antarctica"; });
       shape("path", { d: path({ type: "FeatureCollection", features: countries }), "class": "country" });
       shape("path", { d: path(topojson.mesh(us, us.objects.states, function (a, b) { return a !== b; })), "class": "border" });
+      // Lakes are drawn on top, so borders running through the water are hidden behind the shoreline
+      var great = ((lakes && lakes.features) || []).filter(function (f) { return /^Lake (Superior|Michigan|Huron|Erie|Ontario)$/.test(f.properties.name); });
+      great.forEach(function (f) {
+        // d3 needs outer rings to run clockwise, or it fills the whole globe instead of the lake
+        if (d3.geoArea(f) > 2 * Math.PI) {
+          (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates)
+            .forEach(function (poly) { poly.forEach(function (ring) { ring.reverse(); }); });
+        }
+        shape("path", { d: path(f), "class": "lake" });
+      });
       CHURCHES.forEach(function (c) {
         var xy = project([c.lon, c.lat]);
         if (!xy) return;
