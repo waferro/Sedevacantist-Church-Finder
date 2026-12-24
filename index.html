@@ -27,6 +27,7 @@
     background:linear-gradient(var(--g),var(--g)) 0 0/24px 2px, linear-gradient(var(--g),var(--g)) 0 0/2px 24px,
                linear-gradient(var(--g),var(--g)) 100% 100%/24px 2px, linear-gradient(var(--g),var(--g)) 100% 100%/2px 24px;
     background-repeat:no-repeat; }
+  #map .country { fill:none; stroke:#1f9e47; stroke-width:1; vector-effect:non-scaling-stroke; }
   #map .border { fill:none; stroke:var(--line); stroke-width:1; vector-effect:non-scaling-stroke; }
   #map { touch-action:pan-y; cursor:grab; user-select:none; }
   #map.zoomed { touch-action:none; }
@@ -52,7 +53,7 @@
 
 <section id="finder">
   <h1>Church Finder</h1>
-  <p class="muted">Find sedevacantist chapels, schools, convents and seminaries across the United States.</p>
+  <p class="muted">Find sedevacantist chapels, schools, convents and seminaries around the world.</p>
   <fieldset id="types" aria-label="Show these places">
     <label><input type="checkbox" value="church" checked>Churches and chapels</label>
     <label><input type="checkbox" value="school" checked>Schools</label>
@@ -64,15 +65,16 @@
     <label><input type="checkbox" value="RCI" checked>RCI</label>
     <label><input type="checkbox" value="SSPV" checked>SSPV</label>
     <label><input type="checkbox" value="SGG" checked>SGG</label>
+    <label><input type="checkbox" value="IMBC" checked>IMBC</label>
     <label><input type="checkbox" value="Other" checked>Other</label>
   </fieldset>
   <form id="searchForm">
-    <input id="query" aria-label="ZIP code or address" placeholder="ZIP code, or street address with city and state" required>
+    <input id="query" aria-label="ZIP code or address" placeholder="US ZIP code, or any address or city" required>
     <button>Find closest</button>
     <button type="button" id="locate">Use my location</button>
   </form>
   <p id="status" role="status"></p>
-  <svg id="map" viewBox="0 0 975 610" role="group" aria-label="Map of locations in the United States"></svg>
+  <svg id="map" viewBox="82 250 270 180.55" role="group" aria-label="World map showing listed locations"></svg>
   <div id="zoom" hidden>
     <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
     <button type="button" id="zoomOut" aria-label="Zoom out">&minus;</button>
@@ -93,11 +95,11 @@
 <section id="about" hidden>
   <h1>About</h1>
   <p>This site helps you find sedevacantist churches and related institutions with assuredly valid orders.</p>
-  <p>Listings are gathered from the groups' own directories and other public sources, last checked December 23, 2026. Each listing links to a source.</p>
+  <p>Listings are gathered from the groups' own directories and other public sources, last checked December 24, 2026. Each listing links to a source.</p>
   <p><strong>Please call before you visit.</strong> Mass times and locations change, and some places meet only once a month.</p>
   <p>Group labels and filters are provided to help you choose according to your own judgment about particular clergy and lines of orders.</p>
-  <p>When you search, your location is sent to outside services (the US Census Bureau, Zippopotam.us and OSRM) to find places and distances.</p>
-  <p class="muted">Driving distances by OSRM. Road data &copy; OpenStreetMap contributors.</p>
+  <p>When you search, your location is sent to outside services (the US Census Bureau, Zippopotam.us, OpenStreetMap and OSRM) to find places and distances.</p>
+  <p class="muted">Address search by OpenStreetMap Nominatim. Driving distances by OSRM. Road data &copy; OpenStreetMap contributors.</p>
   <p><a href="#">Back to the map</a></p>
 </section>
 
@@ -137,6 +139,26 @@ function el(id) { return document.getElementById(id); }
 
 // Looks up a street address using the free US Census Bureau service
 function findAddress(address) {
+  // US addresses use the Census lookup; anything it can't find goes to OpenStreetMap
+  return findUS(address).catch(function () { return findWorld(address); });
+}
+
+var lastWorld = 0;
+function findWorld(address) {
+  // The free OpenStreetMap service allows one request per second
+  var wait = Math.max(0, lastWorld + 1100 - Date.now());
+  lastWorld = Date.now() + wait;
+  return new Promise(function (resolve) { setTimeout(resolve, wait); })
+    .then(function () { return fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(address)); })
+    .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+    .catch(function () { throw new Error("Couldn't reach the address lookup. Please try again."); })
+    .then(function (list) {
+      if (!list.length) throw new Error("Address not found. Try adding the city and country.");
+      return { lat: Number(list[0].lat), lon: Number(list[0].lon) };
+    });
+}
+
+function findUS(address) {
   return new Promise(function (resolve, reject) {
     var name = "census" + Date.now();
     var script = document.createElement("script");
@@ -196,17 +218,23 @@ function shown() {
   return CHURCHES.filter(function (c) { return overlap(typesOf(c), t) && overlap(groupsOf(c), g); });
 }
 
+function dial(c) {
+  var digits = c.phone.replace(/\D/g, "");
+  if (c.phone.charAt(0) === "+") return "+" + digits;
+  return !c.country && digits.length === 10 ? "+1" + digits : digits;
+}
+
 function churchCard(box, c, label, best) {
   var card = add(box, "div", "", best ? "card best" : "card");
   add(card, "p", label, "muted");
   add(card, "strong", c.name);
   add(card, "p", typesOf(c).map(function (t) { return LABELS[t]; }).join(", ") + " | " + groupsOf(c).join(", "), "muted");
   add(card, "p", c.address);
-  if (!/\d.*,.*,/.test(c.address)) add(card, "p", "Street address not published. Please contact them for directions.");
+  if (c.noStreet || (!c.country && !/\d.*,.*,/.test(c.address))) add(card, "p", "Street address not published. Please contact them for directions.");
   if (c.mass) add(card, "p", "Mass: " + c.mass);
   if (c.phone) {
     var line = add(card, "p", "Phone: ");
-    add(line, "a", c.phone).href = "tel:+1" + c.phone.replace(/\D/g, "");
+    add(line, "a", c.phone).href = "tel:" + dial(c);
   }
   if (c.email) add(add(card, "p", "Email: "), "a", c.email).href = "mailto:" + c.email;
   if (c.clergy) add(card, "p", "Clergy: " + c.clergy);
@@ -223,15 +251,18 @@ var lastHere = null, latest = 0, mapApi = null, picked = null;
 // Road distances already looked up, so each one is only requested once
 var drives = new Map(), driveFrom = "", showing = 0, lastRequest = 0;
 
+function km(mi) { return Math.round(mi * 1.609344); }
+
 function miText(c) {
   var d = drives.get(c);
-  return d ? Math.round(d.miles) + " mi drive" : Math.round(miles(lastHere, c)) + " mi";
+  var n = d ? d.miles : miles(lastHere, c);
+  return Math.round(n) + " mi / " + km(n) + " km" + (d ? " drive" : "");
 }
 function distanceText(c) {
   var d = drives.get(c);
-  if (!d) return "About " + Math.round(miles(lastHere, c)) + " miles from you in a straight line.";
+  if (!d) return "About " + Math.round(miles(lastHere, c)) + " miles (" + km(miles(lastHere, c)) + " km) from you in a straight line.";
   var h = Math.floor(d.minutes / 60), m = Math.round(d.minutes % 60);
-  return "About " + Math.round(d.miles) + " miles by road, " + (h ? h + " hr " : "") + m + " min without traffic.";
+  return "About " + Math.round(d.miles) + " miles (" + km(d.miles) + " km) by road, " + (h ? h + " hr " : "") + m + " min without traffic.";
 }
 
 // Asks the free OSRM routing service for road distances to several places at once
@@ -273,8 +304,9 @@ function results(nearby) {
   var box = el("results");
   box.textContent = "";
   var routed = nearby.filter(function (c) { return drives.has(c); });
-  var sorted = routed.length ? routed.sort(function (a, b) { return drives.get(a).miles - drives.get(b).miles; }) : nearby;
-  sorted = sorted.slice(0, 3);
+  // Places with no road route are compared by straight-line distance
+  function far(c) { return drives.has(c) ? drives.get(c).miles : miles(lastHere, c); }
+  var sorted = nearby.slice().sort(function (a, b) { return far(a) - far(b); }).slice(0, 3);
   el("status").textContent = routed.length || !nearby.length ? "Your location is the solid dot on the map."
     : "Driving distances aren't available right now, so these are straight-line distances.";
   if (mapApi) mapApi.range(lastHere, sorted[0] && { church: sorted[0] });
@@ -339,7 +371,8 @@ function filterDots() {
 
 // Zoom, drag, crosshairs and the distance line
 function setupMap(svg, project, shape) {
-  var view = { x: 0, y: 0, w: 975 }, pointers = {}, moved = false, you = null, near = null;
+  var HOME = { x: 82, y: 250, w: 270 }, R = 652 / 975, MIN = 7;
+  var view = { x: HOME.x, y: HOME.y, w: HOME.w }, pointers = {}, moved = false, you = null, near = null;
   var line = shape("line", { "class": "range" });
   var home = shape("path", { d: "M-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0", "class": "you" });
   var label = shape("text", { "class": "label", "text-anchor": "middle" });
@@ -359,10 +392,10 @@ function setupMap(svg, project, shape) {
     if (you && end) { line.setAttribute("x1", you[0]); line.setAttribute("y1", you[1]); line.setAttribute("x2", end[0]); line.setAttribute("y2", end[1]); }
   }
   function draw() {
-    view.w = Math.min(975, Math.max(975 / 20, view.w));
-    var h = view.w * 610 / 975;
+    view.w = Math.min(975, Math.max(MIN, view.w));
+    var h = view.w * R;
     view.x = Math.min(975 - view.w, Math.max(0, view.x));
-    view.y = Math.min(610 - h, Math.max(0, view.y));
+    view.y = Math.min(652 - h, Math.max(0, view.y));
     svg.setAttribute("viewBox", view.x + " " + view.y + " " + view.w + " " + h);
     svg.classList.toggle("zoomed", view.w < 974);
     place();
@@ -372,9 +405,9 @@ function setupMap(svg, project, shape) {
     near = nearest && nearest.church;
     var end = near && (picked || near).xy;
     if (you && end) {
-      view.w = Math.min(975, Math.max(975 / 8, Math.abs(you[0] - end[0]) * 1.8, Math.abs(you[1] - end[1]) * 1.8 * 975 / 610));
+      view.w = Math.min(975, Math.max(20, Math.abs(you[0] - end[0]) * 1.8, Math.abs(you[1] - end[1]) * 1.8 / R));
       view.x = (you[0] + end[0]) / 2 - view.w / 2;
-      view.y = (you[1] + end[1]) / 2 - view.w * 305 / 975;
+      view.y = (you[1] + end[1]) / 2 - view.w * R / 2;
     }
     draw();
   }
@@ -384,9 +417,9 @@ function setupMap(svg, project, shape) {
     return { x: (x - r.left) / r.width, y: (y - r.top) / r.height };
   }
   function zoom(factor, at) {
-    var w = Math.min(975, Math.max(975 / 20, view.w / factor));
+    var w = Math.min(975, Math.max(MIN, view.w / factor));
     view.x += at.x * (view.w - w);
-    view.y += at.y * (view.w - w) * 610 / 975;
+    view.y += at.y * (view.w - w) * R;
     view.w = w;
     draw();
   }
@@ -394,7 +427,7 @@ function setupMap(svg, project, shape) {
   el("zoom").hidden = false;
   el("zoomIn").addEventListener("click", function () { zoom(1.6, middle); });
   el("zoomOut").addEventListener("click", function () { zoom(1 / 1.6, middle); });
-  el("zoomReset").addEventListener("click", function () { view = { x: 0, y: 0, w: 975 }; draw(); });
+  el("zoomReset").addEventListener("click", function () { view = { x: HOME.x, y: HOME.y, w: HOME.w }; draw(); });
   svg.addEventListener("wheel", function (e) {
     e.preventDefault();
     zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, spot(e.clientX, e.clientY));
@@ -428,7 +461,7 @@ function setupMap(svg, project, shape) {
   window.addEventListener("pointercancel", lift);
   svg.addEventListener("click", function (e) { if (moved) { e.stopPropagation(); moved = false; } }, true);
 
-  place();
+  draw();
   return { place: place, range: range };
 }
 
@@ -445,9 +478,13 @@ function drawMap() {
   loadScript(cdn + "d3-array@3")
     .then(function () { return loadScript(cdn + "d3-geo@3"); })
     .then(function () { return loadScript(cdn + "topojson-client@3"); })
-    .then(function () { return fetch(cdn + "us-atlas@3/states-albers-10m.json"); })
-    .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
-    .then(function (us) {
+    .then(function () {
+      return Promise.all(["world-atlas@2/countries-50m.json", "us-atlas@3/states-10m.json"].map(function (file) {
+        return fetch(cdn + file).then(function (r) { if (!r.ok) throw new Error(); return r.json(); });
+      }));
+    })
+    .then(function (data) {
+      var world = data[0], us = data[1];
       var svg = el("map");
       function shape(tag, attrs) {
         var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -455,11 +492,12 @@ function drawMap() {
         svg.appendChild(n);
         return n;
       }
-      var path = d3.geoPath();
+      // Mercator projection: the whole world is 975 units wide
+      var project = d3.geoMercator().scale(975 / (2 * Math.PI)).translate([487.5, 458]);
+      var path = d3.geoPath(project);
+      var countries = topojson.feature(world, world.objects.countries).features.filter(function (f) { return f.properties.name !== "Antarctica"; });
+      shape("path", { d: path({ type: "FeatureCollection", features: countries }), "class": "country" });
       shape("path", { d: path(topojson.mesh(us, us.objects.states, function (a, b) { return a !== b; })), "class": "border" });
-      shape("path", { d: path(topojson.feature(us, us.objects.nation)), "class": "land" });
-      // Must match the projection the state shapes were made with
-      var project = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
       CHURCHES.forEach(function (c) {
         var xy = project([c.lon, c.lat]);
         if (!xy) return;
@@ -526,7 +564,7 @@ el("refine").addEventListener("click", function () {
     var c = CHURCHES[i++];
     el("refineStatus").textContent = "Checking " + i + " of " + CHURCHES.length;
     if (!c.approx) return next();
-    if (!/\d.*,.*,/.test(c.address)) { missed++; return next(); }
+    if (c.noStreet || (!c.country && !/\d.*,.*,/.test(c.address))) { missed++; return next(); }
     findAddress(c.address).then(function (p) {
       // Ignore a match that lands far from the expected town
       if (miles(p, c) < 40) { c.lat = Number(p.lat.toFixed(5)); c.lon = Number(p.lon.toFixed(5)); delete c.approx; }

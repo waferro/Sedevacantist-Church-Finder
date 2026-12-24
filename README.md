@@ -30,3 +30,17 @@ Changes are reviewed before they appear.
 ## Not yet listed (no town published)
 - Fr. Robert Letourneau's Massachusetts location, and St. Anne's Mission, Rhode Island
 - Congregation of St. Pius V: Denver, CO; Our Lady of Guadalupe Mission, ID; Sacred Heart Mission, IL
+
+## International sources (checked 2026-12-24)
+- https://www.cmri.org/cmri-directory-of-traditional-latin-masses/cmri-traditional-latin-mass-directory-outside-the-usa/
+- https://romancatholicinstitute.org/mass-centers/
+- https://www.sodalitiumpianum.com/imbc-mass-centers/
+- https://traditionalmass.org/mass-locations/
+
+## International places not yet listed
+- No town published: Lithuania (CMRI), Romania and Finland (IMBC)
+
+## IMBC town pages
+- https://www.sodalitium.biz/sante-messe/
+- https://www.sodalitium.eu/saintes-messes/
+- https://www.sodalitium.cloud/heilige-missen/
