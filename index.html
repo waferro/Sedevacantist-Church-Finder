@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Church Finder</title>
+<style>
+  :root { color-scheme: dark; --g:#33ff66; --text:#b9f5c8; --dim:#5fae77; --line:#1d6b35; }
+  body { margin:0; background:#000; color:var(--text); font:16px/1.5 "Courier New", ui-monospace, monospace; }
+  main { max-width:900px; margin:0 auto; padding:28px 16px; }
+  h1 { color:var(--g); font-size:1.6rem; margin:0 0 6px; text-transform:uppercase; letter-spacing:.2em; border-bottom:1px solid var(--g); padding-bottom:8px; }
+  p { margin:6px 0; }
+  .muted { color:var(--dim); font-size:.9rem; }
+  input, button, textarea, select { box-sizing:border-box; width:100%; padding:12px; margin-top:10px; font:inherit; border-radius:0; border:1px solid var(--line); background:#000; color:var(--g); }
+  ::placeholder { color:var(--dim); }
+  :focus-visible { outline:2px solid var(--g); outline-offset:2px; }
+  button { border-color:var(--g); font-weight:bold; text-transform:uppercase; letter-spacing:.15em; cursor:pointer; }
+  button:hover { background:var(--g); color:#000; }
+  .card { border:1px solid var(--line); padding:14px 16px; margin-top:14px; overflow-wrap:anywhere; }
+  .card.best { border-color:var(--g); box-shadow:0 0 10px rgba(51,255,102,.35); }
+  .card strong { color:var(--g); text-transform:uppercase; }
+  a { color:var(--g); }
+  [hidden] { display:none; }
+  fieldset { border:0; padding:0; margin:14px 0 0; display:flex; flex-wrap:wrap; gap:6px 16px; }
+  fieldset input { width:auto; margin:0 6px 0 0; accent-color:var(--g); }
+  #map { display:block; width:100%; height:auto; margin-top:20px; border:1px solid var(--line);
+    background:linear-gradient(var(--g),var(--g)) 0 0/24px 2px, linear-gradient(var(--g),var(--g)) 0 0/2px 24px,
+               linear-gradient(var(--g),var(--g)) 100% 100%/24px 2px, linear-gradient(var(--g),var(--g)) 100% 100%/2px 24px;
+    background-repeat:no-repeat; }
+  #map .border { fill:none; stroke:var(--line); stroke-width:1; vector-effect:non-scaling-stroke; }
+  #map { touch-action:pan-y; cursor:grab; user-select:none; }
+  #map.zoomed { touch-action:none; }
+  #zoom { display:flex; gap:8px; }
+  #zoom button { flex:1; }
+  #map .land { fill:none; stroke:var(--g); stroke-width:1.5; vector-effect:non-scaling-stroke; filter:drop-shadow(0 0 3px var(--g)); }
+  #map .dot { fill:#000; stroke:var(--g); stroke-width:2; cursor:pointer; }
+  #map .dot.on { animation:blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:.15; } }
+  @media (prefers-reduced-motion: reduce) { #map .dot.on { animation:none; } }
+  #map .range { stroke:var(--g); stroke-width:1.5; stroke-dasharray:6 5; vector-effect:non-scaling-stroke; pointer-events:none; }
+  #map .label { fill:var(--g); font-size:14px; font-weight:bold; paint-order:stroke; stroke:#000; stroke-width:4px; pointer-events:none; }
+  #map .you { fill:#eafff0; stroke:var(--g); stroke-width:3; pointer-events:none; }
+  #map .mark { fill:none; stroke:var(--g); stroke-width:1.5; pointer-events:none; }
+  .key { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:.9rem; }
+  .key svg { width:14px; height:14px; vertical-align:-2px; margin-right:5px; fill:none; stroke:var(--g); stroke-width:2; }
+  .links { margin-top:24px; }
+  #map .dot:hover, #map .dot:focus, #map .dot.on { fill:#eafff0; filter:drop-shadow(0 0 5px var(--g)); }
+</style>
+</head>
+<body>
+<main>
+
+<section id="finder">
+  <h1>Church Finder</h1>
+  <p class="muted">Find sedevacantist chapels, schools, convents and seminaries across the United States.</p>
+  <fieldset id="types" aria-label="Show these places">
+    <label><input type="checkbox" value="church" checked>Churches and chapels</label>
+    <label><input type="checkbox" value="school" checked>Schools</label>
+    <label><input type="checkbox" value="convent" checked>Convents</label>
+    <label><input type="checkbox" value="seminary" checked>Seminaries</label>
+  </fieldset>
+  <fieldset id="groups" aria-label="Show these groups">
+    <label><input type="checkbox" value="CMRI" checked>CMRI</label>
+    <label><input type="checkbox" value="RCI" checked>RCI</label>
+    <label><input type="checkbox" value="SSPV" checked>SSPV</label>
+    <label><input type="checkbox" value="SGG" checked>SGG</label>
+    <label><input type="checkbox" value="Other" checked>Other</label>
+  </fieldset>
+  <form id="searchForm">
+    <input id="query" aria-label="ZIP code or address" placeholder="ZIP code, or street address with city and state" required>
+    <button>Find closest</button>
+    <button type="button" id="locate">Use my location</button>
+  </form>
+  <p id="status" role="status"></p>
+  <svg id="map" viewBox="0 0 975 610" role="group" aria-label="Map of locations in the United States"></svg>
+  <div id="zoom" hidden>
+    <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+    <button type="button" id="zoomOut" aria-label="Zoom out">&minus;</button>
+    <button type="button" id="zoomReset">Reset</button>
+  </div>
+  <p class="key muted">
+    <span><svg viewBox="-9 -9 18 18"><path d="M0 -7l7 7l-7 7l-7 -7Z"/></svg>Church</span>
+    <span><svg viewBox="-9 -9 18 18"><path d="M-6 -6h12v12h-12Z"/></svg>School</span>
+    <span><svg viewBox="-9 -9 18 18"><path d="M0 -7l7 13h-14Z"/></svg>Convent</span>
+    <span><svg viewBox="-9 -9 18 18"><path d="M-2 -7h4v5h5v4h-5v5h-4v-5h-5v-4h5Z"/></svg>Seminary</span>
+  </p>
+  <p id="mapNote" class="muted">Loading map...</p>
+  <div id="results" aria-live="polite"></div>
+  <div id="picked" aria-live="polite"></div>
+  <p class="links"><a href="#about">About this site</a> | <a href="#suggest">Suggest a listing or correction</a></p>
+</section>
+
+<section id="about" hidden>
+  <h1>About</h1>
+  <p>This site helps you find sedevacantist churches and related institutions with assuredly valid orders.</p>
+  <p>Listings are gathered from the groups' own directories and other public sources, last checked December 23, 2026. Each listing links to a source.</p>
+  <p><strong>Please call before you visit.</strong> Mass times and locations change, and some places meet only once a month.</p>
+  <p>Group labels and filters are provided to help you choose according to your own judgment about particular clergy and lines of orders.</p>
+  <p>When you search, your location is sent to outside services (the US Census Bureau, Zippopotam.us and OSRM) to find places and distances.</p>
+  <p class="muted">Driving distances by OSRM. Road data &copy; OpenStreetMap contributors.</p>
+  <p><a href="#">Back to the map</a></p>
+</section>
+
+<section id="suggest" hidden>
+  <h1>Suggest a listing</h1>
+  <p>Know a location we're missing, or see something out of date? Tell us below.</p>
+  <form id="suggestForm">
+    <input id="sName" aria-label="Name of the location" placeholder="Name of the location" required>
+    <input id="sAddress" aria-label="Address" placeholder="Address" required>
+    <textarea id="sDetails" aria-label="Details" rows="4" placeholder="Mass times, phone, website, clergy, or what needs fixing"></textarea>
+    <input id="sSource" aria-label="Where we can confirm this" placeholder="Where can we confirm this? (link or contact)" required>
+    <button>Prepare my suggestion</button>
+  </form>
+  <div id="sResult" hidden>
+    <textarea id="sText" aria-label="Your suggestion" rows="7" readonly></textarea>
+    <p id="sHelp"></p>
+  </div>
+  <p><a href="#">Back to the map</a></p>
+</section>
+
+<section id="admin" hidden>
+  <h1>Site owner tools</h1>
+  <p>Look up exact map positions for every street address, then replace churches.js with the download. This takes a few minutes.</p>
+  <button id="refine" type="button">Look up all addresses</button>
+  <p id="refineStatus" class="muted" aria-live="polite"></p>
+  <p><a id="download" download="churches.js" hidden>Download new churches.js</a></p>
+  <p><a href="#">Back to the map</a></p>
+</section>
+
+</main>
+
+<script src="churches.js"></script>
+<script>
+var listMissing = typeof CHURCHES === "undefined";
+if (listMissing) { var CHURCHES = []; var REPO_URL = ""; var CONTACT_EMAIL = ""; }
+function el(id) { return document.getElementById(id); }
+
+// Looks up a street address using the free US Census Bureau service
+function findAddress(address) {
+  return new Promise(function (resolve, reject) {
+    var name = "census" + Date.now();
+    var script = document.createElement("script");
+    var timer = setTimeout(function () { done(); reject(new Error("The address lookup didn't respond. Try again, or use a ZIP code.")); }, 15000);
+    function done() { clearTimeout(timer); script.remove(); window[name] = function () {}; }
+    window[name] = function (data) {
+      done();
+      var match = data.result && data.result.addressMatches && data.result.addressMatches[0];
+      if (match) resolve({ lat: match.coordinates.y, lon: match.coordinates.x });
+      else reject(new Error("Address not found. Include street number, city and state."));
+    };
+    script.onerror = function () { done(); reject(new Error("Couldn't reach the address lookup. Check your connection.")); };
+    script.src = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=jsonp&callback=" + name + "&address=" + encodeURIComponent(address);
+    document.body.appendChild(script);
+  });
+}
+
+// Looks up the center of a ZIP code using the free Zippopotam.us service
+function findZip(zip) {
+  return fetch("https://api.zippopotam.us/us/" + zip).then(function (r) {
+    if (!r.ok) throw new Error("ZIP code not found.");
+    return r.json();
+  }, function () {
+    throw new Error("Couldn't reach the ZIP lookup. Check your connection.");
+  }).then(function (d) {
+    return { lat: Number(d.places[0].latitude), lon: Number(d.places[0].longitude) };
+  });
+}
+
+// Straight-line distance in miles
+function miles(a, b) {
+  var r = Math.PI / 180;
+  var h = Math.pow(Math.sin((b.lat - a.lat) * r / 2), 2) +
+          Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.pow(Math.sin((b.lon - a.lon) * r / 2), 2);
+  return 3958.8 * 2 * Math.asin(Math.sqrt(h));
+}
+
+function add(parent, tag, text, cls) {
+  var node = document.createElement(tag);
+  node.textContent = text;
+  if (cls) node.className = cls;
+  parent.appendChild(node);
+  return node;
+}
+function link(parent, text, url) {
+  var a = add(add(parent, "p", ""), "a", text);
+  a.href = url; a.target = "_blank"; a.rel = "noopener";
+}
+
+var LABELS = { church: "Church", school: "School", convent: "Convent", seminary: "Seminary" };
+function typesOf(c) { return c.types || ["church"]; }
+function groupsOf(c) { return c.groups || ["Other"]; }
+function ticked(id) { return Array.prototype.map.call(el(id).querySelectorAll("input:checked"), function (i) { return i.value; }); }
+function overlap(a, b) { return a.some(function (x) { return b.indexOf(x) > -1; }); }
+function shown() {
+  var t = ticked("types"), g = ticked("groups");
+  return CHURCHES.filter(function (c) { return overlap(typesOf(c), t) && overlap(groupsOf(c), g); });
+}
+
+function churchCard(box, c, label, best) {
+  var card = add(box, "div", "", best ? "card best" : "card");
+  add(card, "p", label, "muted");
+  add(card, "strong", c.name);
+  add(card, "p", typesOf(c).map(function (t) { return LABELS[t]; }).join(", ") + " | " + groupsOf(c).join(", "), "muted");
+  add(card, "p", c.address);
+  if (!/\d.*,.*,/.test(c.address)) add(card, "p", "Street address not published. Please contact them for directions.");
+  if (c.mass) add(card, "p", "Mass: " + c.mass);
+  if (c.phone) {
+    var line = add(card, "p", "Phone: ");
+    add(line, "a", c.phone).href = "tel:+1" + c.phone.replace(/\D/g, "");
+  }
+  if (c.email) add(add(card, "p", "Email: "), "a", c.email).href = "mailto:" + c.email;
+  if (c.clergy) add(card, "p", "Clergy: " + c.clergy);
+  if (c.note) add(card, "p", c.note);
+  link(card, "Get directions", "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(c.address));
+  if (/^https?:\/\//i.test(c.website || "")) link(card, "Visit website", c.website);
+  if (/^https?:\/\//i.test(c.source || "")) link(card, "Where this information came from", c.source);
+  return card;
+}
+
+// ---------- Search ----------
+var lastHere = null, latest = 0, mapApi = null, picked = null;
+
+// Road distances already looked up, so each one is only requested once
+var drives = new Map(), driveFrom = "", showing = 0, lastRequest = 0;
+
+function miText(c) {
+  var d = drives.get(c);
+  return d ? Math.round(d.miles) + " mi drive" : Math.round(miles(lastHere, c)) + " mi";
+}
+function distanceText(c) {
+  var d = drives.get(c);
+  if (!d) return "About " + Math.round(miles(lastHere, c)) + " miles from you in a straight line.";
+  var h = Math.floor(d.minutes / 60), m = Math.round(d.minutes % 60);
+  return "About " + Math.round(d.miles) + " miles by road, " + (h ? h + " hr " : "") + m + " min without traffic.";
+}
+
+// Asks the free OSRM routing service for road distances to several places at once
+function findDrives(here, list) {
+  var points = [here].concat(list).map(function (p) { return p.lon.toFixed(5) + "," + p.lat.toFixed(5); }).join(";");
+  return fetch("https://router.project-osrm.org/table/v1/driving/" + points + "?sources=0&annotations=distance,duration")
+    .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+    .then(function (data) {
+      list.forEach(function (c, i) {
+        var metres = data.distances[0][i + 1], seconds = data.durations[0][i + 1];
+        if (metres !== null && seconds !== null) drives.set(c, { miles: metres / 1609.344, minutes: seconds / 60 });
+      });
+    });
+}
+
+function show(here) {
+  lastHere = here;
+  var mine = ++showing, from = here.lat + "," + here.lon;
+  if (from !== driveFrom) { drives = new Map(); driveFrom = from; }
+  // Road routes are checked for the 15 places nearest in a straight line
+  var nearby = shown().sort(function (a, b) { return miles(here, a) - miles(here, b); }).slice(0, 15);
+  var need = nearby.filter(function (c) { return !drives.has(c); });
+  if (!need.length) return results(nearby);
+  el("status").textContent = "Checking driving distances...";
+  el("results").textContent = "";
+  // The routing service allows one request per second
+  setTimeout(function () {
+    if (mine !== showing) return;
+    lastRequest = Date.now();
+    findDrives(here, need).then(function () {
+      if (mine === showing) results(nearby);
+    }, function () {
+      if (mine === showing) results(nearby);
+    });
+  }, Math.max(0, 1100 - (Date.now() - lastRequest)));
+}
+
+function results(nearby) {
+  var box = el("results");
+  box.textContent = "";
+  var routed = nearby.filter(function (c) { return drives.has(c); });
+  var sorted = routed.length ? routed.sort(function (a, b) { return drives.get(a).miles - drives.get(b).miles; }) : nearby;
+  sorted = sorted.slice(0, 3);
+  el("status").textContent = routed.length || !nearby.length ? "Your location is the solid dot on the map."
+    : "Driving distances aren't available right now, so these are straight-line distances.";
+  if (mapApi) mapApi.range(lastHere, sorted[0] && { church: sorted[0] });
+  if (!sorted.length) { add(box, "p", "No locations match. Try ticking more boxes above."); return; }
+  sorted.forEach(function (c, i) {
+    var card = churchCard(box, c, i === 0 ? "Closest to you" : "Also nearby", i === 0);
+    add(card, "p", distanceText(c) + " Please call to confirm times.", "muted");
+  });
+}
+
+// A new search clears the old selection so the line points to the closest place
+function newSearch() {
+  picked = null;
+  el("picked").textContent = "";
+  var old = el("map").querySelector(".on");
+  if (old) old.classList.remove("on");
+}
+
+el("searchForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var q = el("query").value.trim(), mine = ++latest;
+  newSearch(); el("status").textContent = "Searching...";
+  var lookup = /^\d{5}(-\d{4})?$/.test(q) ? findZip(q.slice(0, 5)) : findAddress(q);
+  lookup.then(function (here) { if (mine === latest) show(here); })
+        .catch(function (err) { if (mine === latest) el("status").textContent = err.message; });
+});
+
+el("locate").addEventListener("click", function () {
+  var mine = ++latest;
+  var fail = function () { if (mine === latest) el("status").textContent = "We couldn't get your location. Enter a ZIP code instead."; };
+  if (!navigator.geolocation) return fail();
+  newSearch(); el("status").textContent = "Finding your location...";
+  navigator.geolocation.getCurrentPosition(function (p) {
+    if (mine === latest) show({ lat: p.coords.latitude, lon: p.coords.longitude });
+  }, fail, { timeout: 15000 });
+});
+
+// ---------- Map ----------
+var SHAPES = {
+  church: "M0 -7l7 7l-7 7l-7 -7Z",
+  school: "M-6 -6h12v12h-12Z",
+  convent: "M0 -7l7 13h-14Z",
+  seminary: "M-2 -7h4v5h5v4h-5v5h-4v-5h-5v-4h5Z"
+};
+
+function filterDots() {
+  var list = shown(), t = ticked("types");
+  CHURCHES.forEach(function (c) {
+    if (!c.dot) return;
+    c.dot.style.display = list.indexOf(c) > -1 ? "" : "none";
+    var type = ["seminary", "convent", "school", "church"].filter(function (x) { return t.indexOf(x) > -1 && typesOf(c).indexOf(x) > -1; })[0];
+    if (type) c.dot.setAttribute("d", SHAPES[type]);
+  });
+}
+["types", "groups"].forEach(function (id) {
+  el(id).addEventListener("change", function () {
+    filterDots();
+    if (picked && shown().indexOf(picked) < 0) { picked = null; el("picked").textContent = ""; if (mapApi) mapApi.place(); }
+    if (lastHere) show(lastHere);
+  });
+});
+
+// Zoom, drag, crosshairs and the distance line
+function setupMap(svg, project, shape) {
+  var view = { x: 0, y: 0, w: 975 }, pointers = {}, moved = false, you = null, near = null;
+  var line = shape("line", { "class": "range" });
+  var home = shape("path", { d: "M-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0", "class": "you" });
+  var label = shape("text", { "class": "label", "text-anchor": "middle" });
+
+  function put(node, xy, k) {
+    node.style.display = xy ? "" : "none";
+    if (xy) node.setAttribute("transform", "translate(" + xy[0] + " " + xy[1] + ") scale(" + k + ")");
+  }
+  function place() {
+    var k = view.w / 975;
+    var target = picked || near, end = target && target.xy;
+    if (you && end) label.textContent = miText(target);
+    CHURCHES.forEach(function (c) { if (c.dot) c.dot.setAttribute("transform", "translate(" + c.xy[0] + " " + c.xy[1] + ") scale(" + k + ")"); });
+    put(home, you, k);
+    line.style.display = you && end ? "" : "none";
+    put(label, you && end && [(you[0] + end[0]) / 2, (you[1] + end[1]) / 2 - 8 * k], k);
+    if (you && end) { line.setAttribute("x1", you[0]); line.setAttribute("y1", you[1]); line.setAttribute("x2", end[0]); line.setAttribute("y2", end[1]); }
+  }
+  function draw() {
+    view.w = Math.min(975, Math.max(975 / 20, view.w));
+    var h = view.w * 610 / 975;
+    view.x = Math.min(975 - view.w, Math.max(0, view.x));
+    view.y = Math.min(610 - h, Math.max(0, view.y));
+    svg.setAttribute("viewBox", view.x + " " + view.y + " " + view.w + " " + h);
+    svg.classList.toggle("zoomed", view.w < 974);
+    place();
+  }
+  function range(here, nearest) {
+    you = project([here.lon, here.lat]);
+    near = nearest && nearest.church;
+    var end = near && (picked || near).xy;
+    if (you && end) {
+      view.w = Math.min(975, Math.max(975 / 8, Math.abs(you[0] - end[0]) * 1.8, Math.abs(you[1] - end[1]) * 1.8 * 975 / 610));
+      view.x = (you[0] + end[0]) / 2 - view.w / 2;
+      view.y = (you[1] + end[1]) / 2 - view.w * 305 / 975;
+    }
+    draw();
+  }
+
+  function spot(x, y) {
+    var r = svg.getBoundingClientRect();
+    return { x: (x - r.left) / r.width, y: (y - r.top) / r.height };
+  }
+  function zoom(factor, at) {
+    var w = Math.min(975, Math.max(975 / 20, view.w / factor));
+    view.x += at.x * (view.w - w);
+    view.y += at.y * (view.w - w) * 610 / 975;
+    view.w = w;
+    draw();
+  }
+  var middle = { x: 0.5, y: 0.5 };
+  el("zoom").hidden = false;
+  el("zoomIn").addEventListener("click", function () { zoom(1.6, middle); });
+  el("zoomOut").addEventListener("click", function () { zoom(1 / 1.6, middle); });
+  el("zoomReset").addEventListener("click", function () { view = { x: 0, y: 0, w: 975 }; draw(); });
+  svg.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, spot(e.clientX, e.clientY));
+  }, { passive: false });
+  svg.addEventListener("pointerdown", function (e) {
+    if (!Object.keys(pointers).length) moved = false;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+  });
+  svg.addEventListener("pointermove", function (e) {
+    var p = pointers[e.pointerId];
+    if (!p) return;
+    var ids = Object.keys(pointers), r = svg.getBoundingClientRect();
+    var dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (ids.length === 1) {
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+      moved = true;
+      svg.setPointerCapture(e.pointerId);
+      view.x -= dx * view.w / r.width;
+      view.y -= dy * view.w / r.width;
+      draw();
+    } else {
+      var o = pointers[ids[0] == e.pointerId ? ids[1] : ids[0]];
+      var before = Math.hypot(p.x - o.x, p.y - o.y), after = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+      moved = true;
+      if (before && after) zoom(after / before, spot((e.clientX + o.x) / 2, (e.clientY + o.y) / 2));
+    }
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+  });
+  function lift(e) { delete pointers[e.pointerId]; }
+  window.addEventListener("pointerup", lift);
+  window.addEventListener("pointercancel", lift);
+  svg.addEventListener("click", function (e) { if (moved) { e.stopPropagation(); moved = false; } }, true);
+
+  place();
+  return { place: place, range: range };
+}
+
+function loadScript(src) {
+  return new Promise(function (resolve, reject) {
+    var t = document.createElement("script");
+    t.src = src; t.onload = resolve; t.onerror = reject;
+    document.body.appendChild(t);
+  });
+}
+
+function drawMap() {
+  var cdn = "https://cdn.jsdelivr.net/npm/";
+  loadScript(cdn + "d3-array@3")
+    .then(function () { return loadScript(cdn + "d3-geo@3"); })
+    .then(function () { return loadScript(cdn + "topojson-client@3"); })
+    .then(function () { return fetch(cdn + "us-atlas@3/states-albers-10m.json"); })
+    .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+    .then(function (us) {
+      var svg = el("map");
+      function shape(tag, attrs) {
+        var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (var k in attrs) n.setAttribute(k, attrs[k]);
+        svg.appendChild(n);
+        return n;
+      }
+      var path = d3.geoPath();
+      shape("path", { d: path(topojson.mesh(us, us.objects.states, function (a, b) { return a !== b; })), "class": "border" });
+      shape("path", { d: path(topojson.feature(us, us.objects.nation)), "class": "land" });
+      // Must match the projection the state shapes were made with
+      var project = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
+      CHURCHES.forEach(function (c) {
+        var xy = project([c.lon, c.lat]);
+        if (!xy) return;
+        c.xy = xy;
+        var dot = c.dot = shape("path", { d: SHAPES.church, "class": "dot", tabindex: 0, role: "button", "aria-label": c.name });
+        function pick() {
+          var old = svg.querySelector(".on");
+          if (old) old.classList.remove("on");
+          dot.classList.add("on");
+          picked = c;
+          mapApi.place();
+          el("picked").textContent = "";
+          var card = churchCard(el("picked"), c, "Selected on map", true);
+          add(card, "p", lastHere ? distanceText(c)
+                                  : "To see a line from where you are, enter a ZIP code or tap Use my location.", "muted");
+        }
+        dot.addEventListener("click", pick);
+        dot.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+      });
+      mapApi = setupMap(svg, project, shape);
+      filterDots();
+      if (lastHere) show(lastHere);
+      el("mapNote").textContent = "Tap a marker for details. Pinch or use + and \u2212 to zoom, then drag to move.";
+    })
+    .catch(function () { el("mapNote").textContent = "The map isn't available right now. You can still search by ZIP code or address."; });
+}
+
+// ---------- Suggestions ----------
+el("suggestForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var text = "Location: " + el("sName").value + "\nAddress: " + el("sAddress").value +
+             "\nDetails: " + el("sDetails").value + "\nConfirm with: " + el("sSource").value;
+  el("sText").value = text;
+  el("sResult").hidden = false;
+  var help = el("sHelp");
+  help.textContent = "";
+  if (CONTACT_EMAIL) {
+    add(help, "a", "Send by email").href = "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent("Listing suggestion") + "&body=" + encodeURIComponent(text);
+  } else if (REPO_URL) {
+    var a = add(help, "a", "Send it here (free GitHub account needed)");
+    a.href = REPO_URL + "/issues/new?body=" + encodeURIComponent(text); a.target = "_blank"; a.rel = "noopener";
+  } else {
+    help.textContent = "Copy the text above and send it to the person who shared this site with you.";
+    el("sText").select();
+  }
+});
+
+// ---------- Site owner tool (add #admin to the web address) ----------
+el("refine").addEventListener("click", function () {
+  var button = el("refine"), i = 0, missed = 0;
+  button.disabled = true;
+  function next() {
+    if (i >= CHURCHES.length) {
+      var lines = CHURCHES.map(function (c) {
+        return "  " + JSON.stringify(c, function (k, v) { return k === "dot" || k === "xy" ? undefined : v; }) + ",";
+      }).join("\n");
+      var text = "var REPO_URL = " + JSON.stringify(REPO_URL) + ";\nvar CONTACT_EMAIL = " + JSON.stringify(CONTACT_EMAIL) + ";\n\nvar CHURCHES = [\n" + lines + "\n];\n";
+      el("download").href = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+      el("download").hidden = false;
+      el("refineStatus").textContent = "Done. " + missed + " could not be placed exactly and stay approximate.";
+      button.disabled = false;
+      return;
+    }
+    var c = CHURCHES[i++];
+    el("refineStatus").textContent = "Checking " + i + " of " + CHURCHES.length;
+    if (!c.approx) return next();
+    if (!/\d.*,.*,/.test(c.address)) { missed++; return next(); }
+    findAddress(c.address).then(function (p) {
+      // Ignore a match that lands far from the expected town
+      if (miles(p, c) < 40) { c.lat = Number(p.lat.toFixed(5)); c.lon = Number(p.lon.toFixed(5)); delete c.approx; }
+      else missed++;
+    }, function () { missed++; }).then(next);
+  }
+  next();
+});
+
+// Zooming and dragging work by changing which part of the map is in view
+function setupZoom(svg) {
+  var view = { x: 0, y: 0, w: 975 }, pointers = {}, moved = false;
+
+  function draw() {
+    view.w = Math.min(975, Math.max(975 / 20, view.w));
+    var h = view.w * 610 / 975;
+    view.x = Math.min(975 - view.w, Math.max(0, view.x));
+    view.y = Math.min(610 - h, Math.max(0, view.y));
+    svg.setAttribute("viewBox", view.x + " " + view.y + " " + view.w + " " + h);
+    svg.classList.toggle("zoomed", view.w < 974);
+    // Keep markers the same size on screen at every zoom level
+    CHURCHES.forEach(function (c) {
+      if (c.dot) c.dot.setAttribute("transform", "translate(" + c.xy[0] + " " + c.xy[1] + ") scale(" + view.w / 975 + ")");
+    });
+  }
+
+  // Where a screen position falls, as a fraction of the map
+  function spot(x, y) {
+    var r = svg.getBoundingClientRect();
+    return { x: (x - r.left) / r.width, y: (y - r.top) / r.height };
+  }
+
+  function zoom(factor, at) {
+    var w = Math.min(975, Math.max(975 / 20, view.w / factor));
+    view.x += at.x * (view.w - w);
+    view.y += at.y * (view.w - w) * 610 / 975;
+    view.w = w;
+    draw();
+  }
+
+  var middle = { x: 0.5, y: 0.5 };
+  el("zoom").hidden = false;
+  el("zoomIn").addEventListener("click", function () { zoom(1.6, middle); });
+  el("zoomOut").addEventListener("click", function () { zoom(1 / 1.6, middle); });
+  el("zoomReset").addEventListener("click", function () { view = { x: 0, y: 0, w: 975 }; draw(); });
+  svg.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, spot(e.clientX, e.clientY));
+  }, { passive: false });
+
+  svg.addEventListener("pointerdown", function (e) {
+    if (!Object.keys(pointers).length) moved = false;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+  });
+  svg.addEventListener("pointermove", function (e) {
+    var p = pointers[e.pointerId];
+    if (!p) return;
+    var ids = Object.keys(pointers), r = svg.getBoundingClientRect();
+    var dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (ids.length === 1) {
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+      moved = true;
+      svg.setPointerCapture(e.pointerId);
+      view.x -= dx * view.w / r.width;
+      view.y -= dy * view.w / r.width;
+      draw();
+    } else {
+      var o = pointers[ids[0] == e.pointerId ? ids[1] : ids[0]];
+      var before = Math.hypot(p.x - o.x, p.y - o.y), after = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+      moved = true;
+      if (before && after) zoom(after / before, spot((e.clientX + o.x) / 2, (e.clientY + o.y) / 2));
+    }
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+  });
+  function lift(e) { delete pointers[e.pointerId]; }
+  window.addEventListener("pointerup", lift);
+  window.addEventListener("pointercancel", lift);
+  // A drag should not also count as a tap on a marker
+  svg.addEventListener("click", function (e) { if (moved) { e.stopPropagation(); moved = false; } }, true);
+}
+
+
+function route() {
+  var page = location.hash.slice(1);
+  if (["about", "suggest", "admin"].indexOf(page) < 0) page = "finder";
+  ["finder", "about", "suggest", "admin"].forEach(function (id) { el(id).hidden = id !== page; });
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+route();
+if (listMissing) el("results").textContent = "Sorry, our listings couldn't load. Please refresh the page or try again later.";
+drawMap();
+</script>
+</body>
+</html>
