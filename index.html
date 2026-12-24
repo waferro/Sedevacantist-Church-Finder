@@ -127,6 +127,14 @@
   <button id="refine" type="button">Look up all addresses</button>
   <p id="refineStatus" class="muted" aria-live="polite"></p>
   <p><a id="download" download="churches.js" hidden>Download new churches.js</a></p>
+  <h2>Set up suggestion email</h2>
+  <p>Enter the address where suggestions should arrive. It is sent to FormSubmit and is not saved in this site.</p>
+  <form id="activateForm" method="POST" target="_blank">
+    <input id="activateEmail" type="email" aria-label="Your email address" placeholder="Your email address" required>
+    <input type="hidden" name="_subject" value="Listing suggestion setup test">
+    <input type="hidden" name="message" value="Setup test from your map site.">
+    <button>Send setup test</button>
+  </form>
   <p><a href="#">Back to the map</a></p>
 </section>
 
@@ -562,6 +570,10 @@ el("suggestForm").addEventListener("submit", function (e) {
 });
 
 // ---------- Site owner tool (add #admin to the web address) ----------
+el("activateForm").addEventListener("submit", function () {
+  // The address goes only into this one submission
+  this.action = "https://formsubmit.co/" + encodeURIComponent(el("activateEmail").value.trim()).replace("%40", "@");
+});
 el("refine").addEventListener("click", function () {
   var button = el("refine"), i = 0, missed = 0;
   button.disabled = true;
