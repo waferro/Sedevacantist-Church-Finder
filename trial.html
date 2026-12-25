@@ -213,6 +213,8 @@
   <p class="links"><a href="#about">About this site</a> | <a href="#suggest">Suggest a listing or correction</a></p>
 </section>
 
+<section id="cal" hidden></section>
+
 <section id="about" hidden>
   <h1>About</h1>
   <p>This site helps you find sedevacantist churches and related institutions with assuredly valid orders.</p>
@@ -722,8 +724,8 @@ el("refine").addEventListener("click", function () {
 
 function route() {
   var page = location.hash.slice(1);
-  if (["about", "suggest", "admin"].indexOf(page) < 0) page = "finder";
-  ["finder", "about", "suggest", "admin"].forEach(function (id) { el(id).hidden = id !== page; });
+  if (["cal", "about", "suggest", "admin"].indexOf(page) < 0) page = "finder";
+  ["finder", "cal", "about", "suggest", "admin"].forEach(function (id) { el(id).hidden = id !== page; });
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);

@@ -8,6 +8,7 @@
 
   To add the calendar to a page, put this where it should appear:
       <div id="calendar"></div><script src="calendar.js"></script>
+  with an empty <section id="cal" hidden></section> for the full calendar page, reached at #cal.
 
   Sources for the rules are listed in SOURCES near the bottom, and shown on the page.
   The opening words of each Mass were checked against the texts of the Divinum Officium project (MIT licence,
@@ -940,6 +941,33 @@ var COLORS = { W: "White", R: "Red", G: "Green", V: "Violet", B: "Black", P: "Ro
 
 var css = document.createElement("style");
 css.textContent = [
+  ".cal-month { font-size:1.4rem; text-align:center; margin:8px 0 0; }",
+  "#cal .cal-nav { display:grid; grid-template-columns:1fr 2fr 1fr; gap:8px; margin-top:14px; }",
+  "#cal button, #cal input { margin:0; min-width:0; clip-path:none; }",
+  "#cal .cal-nav button { padding:10px 2px; }",
+  "#cal .cal-nav input { grid-column:1 / -1; font-size:16px; -webkit-appearance:none; appearance:none; min-height:46px; }",
+  ".cal-versions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0; }",
+  "#cal .cal-versions button { padding:9px; background:transparent; color:var(--dim); border:1px solid var(--line); }",
+  "#cal .cal-versions button[aria-pressed=true] { color:var(--g); border:2px solid var(--gold); }",
+  ".cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }",
+  ".cal-head { text-align:center; font-size:.8rem; color:var(--dim); }",
+  "#cal .cal-cell { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:2px; width:100%; min-height:66px; padding:0 0 3px; border:1px solid var(--line); background:transparent; color:var(--text); font-weight:normal; letter-spacing:normal; }",
+  "#cal .cal-cell:hover { background:transparent; color:var(--text); }",
+  "#cal .cal-cell.cal-now .cal-num { background:var(--g); color:#000; padding:0 4px; }",
+  "#cal .cal-cell.cal-picked { border:2px solid var(--gold); }",
+  ".cal-line { display:block; align-self:stretch; height:5px; }",
+  ".cal-num { font-size:.9rem; line-height:1.3; }",
+  ".cal-icons { display:flex; flex-wrap:wrap; justify-content:center; gap:2px; }",
+  ".cal-ic { width:14px; height:14px; fill:none; stroke:var(--g); stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }",
+  "html:not(.green) .cal-ic-meat { stroke:#7fc0f0; } html:not(.green) .cal-ic-fast { stroke:#c9a8ff; } html:not(.green) .cal-ic-ember { stroke:#ff8a3d; }",
+  "html:not(.green) .cal-ic-holy { stroke:#ef5f52; } html:not(.green) .cal-ic-feast { stroke:#ffd469; }",
+  ".cal-diff { position:absolute; top:8px; right:3px; width:5px; height:5px; border-radius:50%; background:var(--gold); }",
+  ".cal-key { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:.85rem; color:var(--dim); }",
+  ".cal-key span { display:inline-flex; align-items:center; gap:5px; }",
+  ".cal-key .cal-diff { position:static; }",
+  "#cal summary { cursor:pointer; color:var(--gold); padding:6px 0; }",
+  "#cal .card { margin-top:12px; } #cal .cal-cols .card { margin-top:0; }",
+  "#cal details { margin-top:14px; font-size:.9rem; } #cal details ul { padding-left:1.2em; } #cal details li { margin:5px 0; }",
   "#calendar { margin:0 0 14px; }",
   "#calendar button, #calendar input { margin:0; min-width:0; }",
   "#calendar .cal-strip { display:flex; align-items:stretch; gap:12px; width:100%; padding:10px 12px; text-align:left; text-transform:none; letter-spacing:normal; font-weight:normal; color:var(--text); clip-path:none; background:transparent; border:1px solid var(--line); }",
@@ -954,10 +982,6 @@ css.textContent = [
   ".cal-more { align-self:center; font-size:.85rem; color:var(--gold); text-decoration:underline; }",
   ".cal-tag { display:inline-block; font-size:.75rem; line-height:1.3; color:var(--gold); border:1px solid var(--line); padding:0 5px; margin-right:7px; white-space:nowrap; }",
   ".cal-priest { margin:6px 0 0; font-size:.85rem; color:var(--dim); }",
-  ".cal-nav { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px; }",
-  "#calendar .cal-nav button { padding:11px 2px; letter-spacing:.03em; font-size:.9rem; }",
-  "#calendar .cal-nav input { grid-column:1 / span 2; padding:10px 8px; font-size:16px; -webkit-appearance:none; appearance:none; min-height:46px; }",
-  ".cal-nav .cal-today { grid-column:3 / span 2; }",
   ".cal-date { color:var(--red); font-size:1.15rem; font-weight:bold; margin:16px 0 0; }",
   ".cal-cols { display:grid; gap:14px; }",
   "#calendar .card { margin-top:12px; }",
@@ -1066,34 +1090,11 @@ function dayCards(box, n) {
 function start() {
   var box = document.getElementById("calendar");
   if (!box) return;
-  var now = today(), shown = now;
+  var now = today(), shown = now, built = null;
   var strip = make(box, "button", "cal-strip"); strip.type = "button";
-  strip.setAttribute("aria-expanded", "false"); strip.setAttribute("aria-controls", "cal-panel");
   make(box, "p", "cal-priest", "Confirm fasting days with your priest.");
-  var panel = make(box, "div"); panel.id = "cal-panel"; panel.hidden = true;
+  strip.addEventListener("click", function () { shown = now; location.hash = "cal"; });
 
-  var nav = make(panel, "div", "cal-nav");
-  function button(text, label, step) { var b = make(nav, "button", "", text); b.type = "button"; b.setAttribute("aria-label", label); b.addEventListener("click", function () { go(shown + step); }); }
-  button("\u2039 Week", "Back one week", -7); button("\u2039 Day", "Back one day", -1); button("Day \u203a", "Forward one day", 1); button("Week \u203a", "Forward one week", 7);
-  var pick = make(nav, "input"); pick.type = "date"; pick.min = "1583-01-01"; pick.max = "9999-12-31"; pick.setAttribute("aria-label", "Go to a date");
-  pick.addEventListener("change", function () { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(pick.value); if (m && +m[1] >= 1583) go(num(+m[1], +m[2], +m[3])); });
-  var home = make(nav, "button", "cal-today", "Today"); home.type = "button"; home.addEventListener("click", function () { now = today(); drawStrip(); go(now); });
-
-  var out = make(panel, "div"); out.setAttribute("aria-live", "polite");
-  var about = make(panel, "details"); make(about, "summary", "", "How this is worked out, and sources");
-  make(about, "p", "", "Every date is calculated from the rules for the year you choose. \u201c1955\u201d is the calendar as simplified by Pius XII, with his restored Holy Week. \u201cPre-1955\u201d is the calendar just before that. Fasting rules under \u201c1955\u201d include the changes made up to 1957.");
-  var ul = make(about, "ul"); DOUBTS.forEach(function (t) { make(ul, "li", "", t); });
-  make(about, "p", "", "Sources:");
-  ul = make(about, "ul"); SOURCES.forEach(function (s) { var a = make(make(ul, "li"), "a", "", s[0]); a.href = s[1]; a.target = "_blank"; a.rel = "noopener"; });
-
-  function go(n) {
-    if (parts(n).y < 1583 || parts(n).y > 9999) return;
-    shown = n; pick.value = iso(n);
-    out.textContent = "";
-    make(out, "p", "cal-date", longDate(n) + (n === now ? " (today)" : ""));
-    make(out, "p", "muted", day(n, false).week.label);
-    dayCards(out, n);
-  }
   function drawStrip() {
     var a = sheet(now, false), b = sheet(now, true), one = a.feast === b.feast;
     strip.textContent = "";
@@ -1106,18 +1107,112 @@ function start() {
     var c = a.color[1] === b.color[1] ? a.color[1] : a.color[1] + " (1955), " + b.color[1].toLowerCase() + " (pre-1955)";
     var f = a.short === b.short ? a.short : a.short + " (1955), " + b.short + " (pre-1955)";
     make(main, "span", "cal-small", c + ". " + f.charAt(0).toUpperCase() + f.slice(1) + ".");
-    strip.more = make(strip, "span", "cal-more", panel.hidden ? "Open" : "Close");
+    make(strip, "span", "cal-more", "Open");
   }
-  strip.addEventListener("click", function () {
-    panel.hidden = !panel.hidden;
-    strip.setAttribute("aria-expanded", String(!panel.hidden));
-    strip.more.textContent = panel.hidden ? "Open" : "Close";
-    if (!panel.hidden) go(shown);
-  });
+
+  // ---------- The full calendar page ----------
+  var ICONS = {
+    meat: ["No meat", "M1 8C4 3 9 3 12 8C9 13 4 13 1 8M12 8L15 4.5V11.5L12 8M4.5 7h.1"],
+    fast: ["Fast day", "M4 1v4a2.500 2.500 0 0 0 5 0V1M6.500 1v14M12.500 15V1c-2 1.500-2.500 5-2 8h2"],
+    ember: ["Ember day", "M8 1C9 5 13 6 12.500 10.500C12 16 4 16 3.500 10.500C3.300 8 5 6.500 5.500 5C6 7 7 7.500 8 8C9 6 8.500 3 8 1"],
+    holy: ["Holy day of obligation", "M8 1v14M3.500 5.500h9"],
+    feast: ["Major feast", "M8 1.500L10 6L15 6.500L11.200 9.800L12.300 14.700L8 12.100L3.700 14.700L4.800 9.800L1 6.500L6 6Z"]
+  };
+  function icon(parent, key) {
+    var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+    svg.setAttribute("viewBox", "0 0 16 16"); svg.setAttribute("class", "cal-ic cal-ic-" + key); svg.setAttribute("aria-hidden", "true");
+    path.setAttribute("d", ICONS[key][1]); svg.appendChild(path); parent.appendChild(svg);
+  }
+  function marks(n, old) {
+    var x = day(n, old), p = parts(n), md = p.m * 100 + p.d, out = [];
+    var holy = { 101: 1, 815: 1, 1101: 1, 1208: 1, 1225: 1 }[md] || n - easter(p.y) === 39;
+    if (holy) out.push("holy");
+    else if (/^Double of the (1st|2nd)/.test(x.win.label)) out.push("feast");
+    if (x.ember) out.push("ember");
+    if (x.fast.fast) out.push("fast");
+    if (x.fast.abstain) out.push("meat");
+    return out;
+  }
+
+  var version = "new";
+  try { if (localStorage.getItem("calver") === "old") version = "old"; } catch (e) {}
+
+  function build(page) {
+    var ui = {};
+    make(page, "p").appendChild(make(null, "a", "", "\u2039 Back to the map")).href = "#";
+    ui.title = make(page, "h1", "cal-month");
+    var nav = make(page, "div", "cal-nav");
+    function button(text, label, act) { var b = make(nav, "button", "", text); b.type = "button"; b.setAttribute("aria-label", label); b.addEventListener("click", act); return b; }
+    function month(step) { var p = parts(shown), m = p.m - 1 + step, y = p.y + Math.floor(m / 12); m = ((m % 12) + 12) % 12 + 1; go(num(y, m, 1)); }
+    button("\u2039", "Previous month", function () { month(-1); });
+    button("Today", "Go to today", function () { now = today(); drawStrip(); go(now); }).className = "cal-today";
+    button("\u203a", "Next month", function () { month(1); });
+    ui.pick = make(nav, "input"); ui.pick.type = "date"; ui.pick.min = "1583-01-01"; ui.pick.max = "9999-12-31"; ui.pick.setAttribute("aria-label", "Go to a date");
+    ui.pick.addEventListener("change", function () { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(ui.pick.value); if (m && +m[1] >= 1583) go(num(+m[1], +m[2], +m[3])); });
+
+    var pickVersion = make(page, "div", "cal-versions");
+    ui.versions = [["new", "1955"], ["old", "Pre-1955"]].map(function (v) {
+      var b = make(pickVersion, "button", "", v[1]); b.type = "button";
+      b.addEventListener("click", function () { version = v[0]; try { localStorage.setItem("calver", version); } catch (e) {} go(shown); });
+      return [v[0], b];
+    });
+    ui.grid = make(page, "div", "cal-grid");
+
+    var key = make(page, "p", "cal-key");
+    Object.keys(ICONS).forEach(function (k) { var item = make(key, "span"); icon(item, k); item.appendChild(document.createTextNode(ICONS[k][0])); });
+    var item = make(key, "span"); make(item, "i", "cal-diff"); item.appendChild(document.createTextNode("1955 and pre-1955 differ"));
+    make(page, "p", "cal-priest", "The colored line is the vestment color. Tap a day for everything about it. Confirm fasting days with your priest.");
+
+    ui.day = make(page, "div"); ui.day.setAttribute("aria-live", "polite");
+    var about = make(page, "details"); make(about, "summary", "", "How this is worked out, and sources");
+    make(about, "p", "", "Every date is calculated from the rules for the year you choose. \u201c1955\u201d is the calendar as simplified by Pius XII, with his restored Holy Week. \u201cPre-1955\u201d is the calendar just before that. Fasting rules under \u201c1955\u201d include the changes made up to 1957.");
+    var ul = make(about, "ul"); DOUBTS.forEach(function (t) { make(ul, "li", "", t); });
+    make(about, "p", "", "Sources:");
+    ul = make(about, "ul"); SOURCES.forEach(function (s) { var a = make(make(ul, "li"), "a", "", s[0]); a.href = s[1]; a.target = "_blank"; a.rel = "noopener"; });
+    return ui;
+  }
+
+  function go(n) {
+    var p = parts(n);
+    if (p.y < 1583 || p.y > 9999 || !built) return;
+    shown = n;
+    var old = version === "old", first = num(p.y, p.m, 1), length = num(p.m === 12 ? p.y + 1 : p.y, p.m % 12 + 1, 1) - first;
+    built.title.textContent = MONTHS[p.m - 1] + " " + p.y;
+    built.pick.value = iso(n);
+    built.versions.forEach(function (v) { v[1].setAttribute("aria-pressed", String(v[0] === version)); });
+    var grid = built.grid; grid.textContent = "";
+    ["S", "M", "T", "W", "T", "F", "S"].forEach(function (d) { make(grid, "div", "cal-head", d); });
+    for (var i = 0; i < dow(first); i++) make(grid, "div");
+    for (var d = 0; d < length; d++) (function (m) {
+      var a = sheet(m, old), other = sheet(m, !old), list = marks(m, old);
+      var cell = make(grid, "button", "cal-cell" + (m === now ? " cal-now" : "") + (m === shown ? " cal-picked" : "")); cell.type = "button";
+      cell.setAttribute("aria-label", longDate(m) + ": " + a.feast + list.map(function (k) { return ", " + ICONS[k][0]; }).join(""));
+      cell.setAttribute("aria-pressed", String(m === shown));
+      make(cell, "i", "cal-line cal-" + a.color[0]);
+      make(cell, "span", "cal-num", String(parts(m).d));
+      if (a.feast !== other.feast || a.short !== other.short || a.color[0] !== other.color[0]) make(cell, "i", "cal-diff");
+      var icons = make(cell, "span", "cal-icons"); list.forEach(function (k) { icon(icons, k); });
+      cell.addEventListener("click", function () { go(m); built.day.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    })(first + d);
+    built.day.textContent = "";
+    make(built.day, "p", "cal-date", longDate(n) + (n === now ? " (today)" : ""));
+    make(built.day, "p", "muted", day(n, old).week.label);
+    dayCards(built.day, n);
+  }
+
+  function open() {
+    var page = document.getElementById("cal");
+    if (!page || location.hash !== "#cal") return;
+    if (!built) built = build(page);
+    go(shown);
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", open);
+  document.addEventListener("DOMContentLoaded", open);
   // If the page stays open past midnight, move on to the new day
   document.addEventListener("visibilitychange", function () {
     var t = today(); if (document.hidden || t === now) return;
-    var follow = shown === now; now = t; drawStrip(); if (follow) shown = now; if (!panel.hidden) go(shown);
+    var follow = shown === now; now = t; drawStrip(); if (follow) shown = now; if (built) go(shown);
   });
   drawStrip();
 }
