@@ -404,11 +404,13 @@ function setupMap(svg, project, shape) {
     node.style.display = xy ? "" : "none";
     if (xy) node.setAttribute("transform", "translate(" + xy[0] + " " + xy[1] + ") scale(" + k + ")");
   }
+  var placedAt = null, waiting = false;
   function place() {
-    var k = view.w / 975;
+    var k = view.w / 975, zoomChanged = k !== placedAt;
+    placedAt = k;
     var target = picked || near, end = target && target.xy;
     if (you && end) label.textContent = miText(target);
-    CHURCHES.forEach(function (c) { if (c.dot) c.dot.setAttribute("transform", "translate(" + c.xy[0] + " " + c.xy[1] + ") scale(" + k + ")"); });
+    if (zoomChanged) CHURCHES.forEach(function (c) { if (c.dot) c.dot.setAttribute("transform", "translate(" + c.xy[0] + " " + c.xy[1] + ") scale(" + k + ")"); });
     put(home, you, k);
     line.style.display = you && end ? "" : "none";
     put(label, you && end && [(you[0] + end[0]) / 2, (you[1] + end[1]) / 2 - 8 * k], k);
@@ -419,9 +421,15 @@ function setupMap(svg, project, shape) {
     var h = view.w * R;
     view.x = Math.min(975 - view.w, Math.max(0, view.x));
     view.y = Math.min(652 - h, Math.max(0, view.y));
-    svg.setAttribute("viewBox", view.x + " " + view.y + " " + view.w + " " + h);
     svg.classList.toggle("zoomed", view.w < 974);
-    place();
+    // Finger and wheel events arrive faster than the screen refreshes, so repaint once per frame
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(function () {
+      waiting = false;
+      svg.setAttribute("viewBox", view.x + " " + view.y + " " + view.w + " " + view.w * R);
+      place();
+    });
   }
   function range(here, nearest) {
     you = project([here.lon, here.lat]);
@@ -524,8 +532,18 @@ function drawMap() {
       var project = d3.geoMercator().scale(975 / (2 * Math.PI)).translate([487.5, 458]);
       var path = d3.geoPath(project);
       var countries = topojson.feature(world, world.objects.countries).features.filter(function (f) { return f.properties.name !== "Antarctica"; });
-      shape("path", { d: path({ type: "FeatureCollection", features: countries }), "class": "country" });
-      shape("path", { d: path(topojson.mesh(us, us.objects.states, function (a, b) { return a !== b; })), "class": "border" });
+      // Each island and border is its own small path, so the browser can skip whatever is off screen
+      countries.forEach(function (f) {
+        var g = f.geometry;
+        if (!g) return;
+        (g.type === "Polygon" ? [g.coordinates] : g.coordinates).forEach(function (c) {
+          shape("path", { d: path({ type: "Polygon", coordinates: c }), "class": "country" });
+        });
+      });
+      var mesh = topojson.mesh(us, us.objects.states, function (a, b) { return a !== b; });
+      ((mesh && mesh.coordinates) || []).forEach(function (c) {
+        shape("path", { d: path({ type: "LineString", coordinates: c }), "class": "border" });
+      });
       // Lakes are drawn on top, so borders running through the water are hidden behind the shoreline
       var great = ((lakes && lakes.features) || []).filter(function (f) { return /^Lake (Superior|Michigan|Huron|Erie|Ontario)$/.test(f.properties.name); });
       great.forEach(function (f) {
@@ -592,77 +610,6 @@ el("refine").addEventListener("click", function () {
   next();
 });
 
-// Zooming and dragging work by changing which part of the map is in view
-function setupZoom(svg) {
-  var view = { x: 0, y: 0, w: 975 }, pointers = {}, moved = false;
-
-  function draw() {
-    view.w = Math.min(975, Math.max(975 / 20, view.w));
-    var h = view.w * 610 / 975;
-    view.x = Math.min(975 - view.w, Math.max(0, view.x));
-    view.y = Math.min(610 - h, Math.max(0, view.y));
-    svg.setAttribute("viewBox", view.x + " " + view.y + " " + view.w + " " + h);
-    svg.classList.toggle("zoomed", view.w < 974);
-    // Keep markers the same size on screen at every zoom level
-    CHURCHES.forEach(function (c) {
-      if (c.dot) c.dot.setAttribute("transform", "translate(" + c.xy[0] + " " + c.xy[1] + ") scale(" + view.w / 975 + ")");
-    });
-  }
-
-  // Where a screen position falls, as a fraction of the map
-  function spot(x, y) {
-    var r = svg.getBoundingClientRect();
-    return { x: (x - r.left) / r.width, y: (y - r.top) / r.height };
-  }
-
-  function zoom(factor, at) {
-    var w = Math.min(975, Math.max(975 / 20, view.w / factor));
-    view.x += at.x * (view.w - w);
-    view.y += at.y * (view.w - w) * 610 / 975;
-    view.w = w;
-    draw();
-  }
-
-  var middle = { x: 0.5, y: 0.5 };
-  el("zoom").hidden = false;
-  el("zoomIn").addEventListener("click", function () { zoom(1.6, middle); });
-  el("zoomOut").addEventListener("click", function () { zoom(1 / 1.6, middle); });
-  el("zoomReset").addEventListener("click", function () { view = { x: 0, y: 0, w: 975 }; draw(); });
-  svg.addEventListener("wheel", function (e) {
-    e.preventDefault();
-    zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, spot(e.clientX, e.clientY));
-  }, { passive: false });
-
-  svg.addEventListener("pointerdown", function (e) {
-    if (!Object.keys(pointers).length) moved = false;
-    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
-  });
-  svg.addEventListener("pointermove", function (e) {
-    var p = pointers[e.pointerId];
-    if (!p) return;
-    var ids = Object.keys(pointers), r = svg.getBoundingClientRect();
-    var dx = e.clientX - p.x, dy = e.clientY - p.y;
-    if (ids.length === 1) {
-      if (!moved && Math.abs(dx) + Math.abs(dy) < 6) return;
-      moved = true;
-      svg.setPointerCapture(e.pointerId);
-      view.x -= dx * view.w / r.width;
-      view.y -= dy * view.w / r.width;
-      draw();
-    } else {
-      var o = pointers[ids[0] == e.pointerId ? ids[1] : ids[0]];
-      var before = Math.hypot(p.x - o.x, p.y - o.y), after = Math.hypot(e.clientX - o.x, e.clientY - o.y);
-      moved = true;
-      if (before && after) zoom(after / before, spot((e.clientX + o.x) / 2, (e.clientY + o.y) / 2));
-    }
-    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
-  });
-  function lift(e) { delete pointers[e.pointerId]; }
-  window.addEventListener("pointerup", lift);
-  window.addEventListener("pointercancel", lift);
-  // A drag should not also count as a tap on a marker
-  svg.addEventListener("click", function (e) { if (moved) { e.stopPropagation(); moved = false; } }, true);
-}
 
 
 function route() {
