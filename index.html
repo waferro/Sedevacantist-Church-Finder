@@ -148,6 +148,23 @@
     if (t === "green") document.documentElement.classList.add("green");
   })();
 </script>
+<style>
+  #mute { width:auto; font-size:.8rem; padding:8px 14px; }
+  html:not(.green) #mute { display:none; }
+</style>
+<style>
+  /* Coloured banner art (colour mode only) */
+  html:not(.green) #scene path.ink-gold { stroke:#ffd469; }
+  html:not(.green) #scene path.ink-fire { stroke:#ff8a3d; }
+  html:not(.green) #scene path.ink-red { stroke:#ef5f52; }
+  html:not(.green) #scene path.ink-wood { stroke:#d99a5b; }
+  html:not(.green) #scene path.ink-stone { stroke:#b9cbe0; }
+  html:not(.green) #scene path.ink-violet { stroke:#b98cff; }
+  html:not(.green) #scene path.ink-rose { stroke:#ff9fc0; }
+  html:not(.green) #scene path.ink-green { stroke:#6fd08c; }
+  html:not(.green) #scene path.ink-white { stroke:#ffffff; }
+  html.green #scene path[class^=ink-] { stroke:#33ff66; }
+</style>
 </head>
 <body>
 <main>
@@ -191,7 +208,7 @@
   <p id="mapNote" class="muted">Loading map...</p>
   <div id="results" aria-live="polite"></div>
   <div id="picked" aria-live="polite"></div>
-  <p><button type="button" id="theme">Green mode</button></p>
+  <p><button type="button" id="theme">Green mode</button> <button type="button" id="mute">Sound: on</button></p>
   <p class="links"><a href="#about">About this site</a> | <a href="#suggest">Suggest a listing or correction</a></p>
 </section>
 
@@ -812,9 +829,12 @@ drawMap();
 
   // ---- The foreground, built from 3D line shapes ----
   // Points are [x, y, depth]: x and y match the 400 x 130 picture, depth is positive going away
-  var model = [];
-  function L() { model.push(Array.prototype.slice.call(arguments)); }
-  function chain(points, closed) { model.push(closed ? points.concat([points[0]]) : points); }
+  var model = [], ink = "";
+  // Draw something in a given colour (colour mode only; green mode overrides them all)
+  function paint(colour, draw) { var before = ink; ink = colour; draw(); ink = before; }
+  function push(stroke) { stroke.ink = ink; model.push(stroke); }
+  function L() { push(Array.prototype.slice.call(arguments)); }
+  function chain(points, closed) { push(closed ? points.concat([points[0]]) : points); }
   // A flat outline given thickness
   function slab(pts, d, z, closed) {
     z = z || 0;
@@ -839,28 +859,34 @@ drawMap();
   function box(x, y, z, w, h, d) { slab([[x - w, y], [x + w, y], [x + w, y - h], [x - w, y - h]], d, z); }
   function prism(x, y, z, top, foot, n) { var a = circle(x, y, z, top, n, "flat"), b = circle(x, foot.y, z, foot.r, n, "flat"); a.forEach(function (p, i) { L(p, b[i]); }); }
   function star3(x, y, z, r) {
+    paint("gold", function () {
     L([x - r, y, z], [x + r, y, z]); L([x, y - r, z], [x, y + r, z]); L([x, y, z - r], [x, y, z + r]);
-    L([x - r / 2, y - r / 2, z], [x + r / 2, y + r / 2, z]); L([x + r / 2, y - r / 2, z], [x - r / 2, y + r / 2, z]);
+    L([x - r / 2, y - r / 2, z], [x + r / 2, y + r / 2, z]); L([x + r / 2, y - r / 2, z], [x - r / 2, y + r / 2, z]);});
   }
   function flame3(x, y, z, s) {
+    paint("fire", function () {
     var tip = [x, y - 8 * s, z], foot = [x, y, z];
     chain([foot, [x - 2 * s, y - 3 * s, z], tip, [x + 2 * s, y - 3 * s, z]], true);
-    chain([foot, [x, y - 3 * s, z - 2 * s], tip, [x, y - 3 * s, z + 2 * s]], true);
+    chain([foot, [x, y - 3 * s, z - 2 * s], tip, [x, y - 3 * s, z + 2 * s]], true);});
   }
   function candle(x, foot, z, h, lit) { box(x, foot, z, 4, h, 4); if (lit !== false) flame3(x, foot - h - 2, z, 1.3); }
   function cross3(x, foot, z, h, t) {
+    var before = ink; ink = "gold";
     t = t || h * 0.07;
     var a = h * 0.28, bar = foot - h * 0.7;
     slab([[x - t, foot], [x - t, bar + t], [x - a, bar + t], [x - a, bar - t], [x - t, bar - t], [x - t, foot - h], [x + t, foot - h],
           [x + t, bar - t], [x + a, bar - t], [x + a, bar + t], [x + t, bar + t], [x + t, foot]], t, z);
+    ink = before;
   }
   // A small crown, used instead of figures
   function crown(x, y, z, r) {
+    paint("gold", function () {
     var low = circle(x, y, z, r, 8, "flat"), tips = [];
-    low.forEach(function (p, i) { var q = low[(i + 1) % 8]; tips.push([(p[0] + q[0]) / 2, y - r * 1.3, (p[2] + q[2]) / 2]); L(p, tips[i]); L(tips[i], q); });
+    low.forEach(function (p, i) { var q = low[(i + 1) % 8]; tips.push([(p[0] + q[0]) / 2, y - r * 1.3, (p[2] + q[2]) / 2]); L(p, tips[i]); L(tips[i], q); });});
   }
   function cloud3(x, y, z) {
-    slab([[x - 34, y], [x - 30, y - 8], [x - 22, y - 9], [x - 16, y - 15], [x - 6, y - 16], [x + 2, y - 11], [x + 11, y - 14], [x + 22, y - 9], [x + 30, y - 7], [x + 34, y]], 9, z);
+    paint("white", function () {
+    slab([[x - 34, y], [x - 30, y - 8], [x - 22, y - 9], [x - 16, y - 15], [x - 6, y - 16], [x + 2, y - 11], [x + 11, y - 14], [x + 22, y - 9], [x + 30, y - 7], [x + 34, y]], 9, z);});
   }
 
   var CHAPEL = {
@@ -873,9 +899,13 @@ drawMap();
   };
   function chapel() {
     var pts = CHAPEL.v.map(function (v) { return [150 + v[0] * 22, 120 - v[1] * 22, v[2] * 22]; });
-    CHAPEL.e.forEach(function (e) { L(pts[e[0]], pts[e[1]]); });
+    CHAPEL.e.forEach(function (e) {
+      var roof = [8, 9, 18].indexOf(e[0]) > -1 || [8, 9, 18].indexOf(e[1]) > -1;
+      paint(e[0] > 17 && e[0] < 22 ? "gold" : roof ? "red" : "", function () { L(pts[e[0]], pts[e[1]]); });
+    });
   }
   function stable() {
+    ink = "wood";
     [-22, 22].forEach(function (z) {
       L([98, 118, z], [98, 68, z]); L([186, 118, z], [186, 68, z]);
       chain([[86, 72, z], [142, 40, z], [198, 72, z]]);
@@ -884,7 +914,8 @@ drawMap();
     chain([[88, 118, -24], [196, 118, -24], [196, 118, 24], [88, 118, 24]], true);
     slab([[128, 105], [156, 105], [150, 113], [134, 113]], 7, -6);       // manger
     L([134, 113, -13], [130, 118, -13]); L([150, 113, -13], [154, 118, -13]);
-    circle(142, 98, -6, 9, 16);                                          // a halo over the manger
+    ink = "";
+    paint("gold", function () { circle(142, 98, -6, 9, 16); });           // a halo over the manger
   }
 
   // Each scene: the middle it turns around, and what to draw
@@ -892,15 +923,16 @@ drawMap();
     ordinary: [150, chapel, -0.85],
     passion: [150, chapel, -0.85],
     advent: [200, function () {
-      circle(200, 112, 0, 64, 28, "flat"); circle(200, 112, 0, 48, 28, "flat"); circle(200, 107, 0, 56, 28, "flat");
-      [[152, 0], [200, -52], [248, 0], [200, 52]].forEach(function (c, i) { candle(c[0], 110, c[1], 38, i < now.week); });
+      paint("green", function () { circle(200, 112, 0, 64, 28, "flat"); circle(200, 112, 0, 48, 28, "flat"); circle(200, 107, 0, 56, 28, "flat"); });
+      [[152, 0], [200, -52], [248, 0], [200, 52]].forEach(function (c, i) { paint(i === 2 ? "rose" : "violet", function () { candle(c[0], 110, c[1], 38, i < now.week); }); });
     }],
     christmas: [142, stable],
     epiphany: [180, function () {
       stable();
-      [[228, -10], [262, 10], [296, -4]].forEach(function (p) { box(p[0], 118, p[1], 9, 13, 9); crown(p[0], 98, p[1], 9); });
+      [[228, -10, "gold"], [262, 10, "red"], [296, -4, "green"]].forEach(function (p) { paint(p[2], function () { box(p[0], 118, p[1], 9, 13, 9); }); crown(p[0], 98, p[1], 9); });
     }],
     lent: [200, function () {
+      ink = "wood";
       var i, a, inner = circle(200, 102, 0, 44, 18, "flat"), outer = circle(200, 108, 0, 54, 18, "flat"), top = circle(200, 96, 0, 50, 18, "flat");
       for (i = 0; i < 18; i++) {
         chain([inner[i], top[(i + 2) % 18], outer[(i + 4) % 18]]);
@@ -909,6 +941,7 @@ drawMap();
       }
     }],
     easter: [132, function () {
+      ink = "stone";
       slab([[60, 120], [72, 80], [100, 58], [140, 52], [176, 66], [196, 94], [204, 120]], 28);
       var door = [[108, 120], [108, 96], [112, 84], [120, 76], [130, 74], [140, 76], [148, 84], [152, 96], [152, 120]];
       chain(door.map(function (p) { return [p[0], p[1], -29]; })); slab(door, 6, -34, false);
@@ -916,12 +949,14 @@ drawMap();
       a.forEach(function (p, i) { L(p, b[i]); }); circle(184, 101, -44, 13, 14);
     }],
     pentecost: [200, function () {
+      ink = "white";
       slab([[200,16],[195,28],[168,18],[140,14],[158,28],[150,30],[170,38],[164,42],[192,46],[190,62],[180,74],[200,68],[220,74],[210,62],
             [208,46],[236,42],[230,38],[250,30],[242,28],[260,14],[232,18],[205,28]], 7);
       ball(200, 30, 0, 9);
       for (var i = 0; i < 12; i++) flame3(200 + 130 * Math.cos(i * Math.PI / 6), 112 + 10 * Math.sin(i * Math.PI / 6), 45 * Math.sin(i * Math.PI / 6), 1.6);
     }],
     king: [200, function () {
+      ink = "gold";
       var low = circle(200, 120, 0, 46, 16, "flat"), rim = circle(200, 110, 0, 46, 16, "flat"), tips = [];
       low.forEach(function (p, i) { L(p, rim[i]); });
       for (var i = 0; i < 16; i++) {
@@ -936,6 +971,7 @@ drawMap();
     }],
     ascension: [200, function () {
       cloud3(200, 92, 0); cross3(200, 70, 0, 50);
+      ink = "gold";
       for (var i = 0; i < 9; i++) { var a = Math.PI * (1 + i / 8); L([200 + 34 * Math.cos(a), 46 + 34 * Math.sin(a), 0], [200 + 52 * Math.cos(a), 46 + 52 * Math.sin(a), 0]); }
     }],
     assumption: [200, function () {
@@ -945,40 +981,48 @@ drawMap();
     immaculate: [200, function () {
       crown(200, 56, 0, 14);
       for (var i = 0; i < 12; i++) star3(200 + 26 * Math.cos(i * Math.PI / 6), 48 + 26 * Math.sin(i * Math.PI / 6), 6, 3);
+      ink = "stone";
       slab([[164,94],[176,104],[188,109],[200,111],[212,109],[224,104],[236,94],[222,100],[200,103],[178,100]], 6);
+      ink = "green";
       slab([[148,118],[170,109],[190,119],[210,109],[230,119],[248,111],[263,114],[255,121],[248,117],[230,124],[210,115],[190,124],[170,115]], 4);
     }],
     corpus: [200, function () {
+      ink = "gold";
       var a = circle(200, 54, -5, 19, 16), b = circle(200, 54, 5, 19, 16);
       a.forEach(function (p, i) { L(p, b[i]); }); circle(200, 54, 0, 12, 16); cross3(200, 62, 0, 15, 1);
       for (var i = 0; i < 24; i++) { var t = i * Math.PI / 12, r = i % 2 ? 32 : 40; L([200 + 21 * Math.cos(t), 54 + 21 * Math.sin(t), 0], [200 + r * Math.cos(t), 54 + r * Math.sin(t), 0]); }
       cross3(200, 16, 0, 13, 1.2); box(200, 108, 0, 4, 15, 4); ball(200, 98, 0, 7);
       var top = circle(200, 108, 0, 7, 8, "flat"), foot = circle(200, 122, 0, 30, 8, "flat");
       top.forEach(function (p, i) { L(p, foot[i]); });
-      candle(132, 122, 0, 38); candle(268, 122, 0, 38);
+      paint("", function () { candle(132, 122, 0, 38); candle(268, 122, 0, 38); });
     }],
     heart: [200, function () {
+      ink = "red";
       var pts = [];
       for (var i = 0; i < 24; i++) {
         var t = i * Math.PI / 12, s = Math.sin(t);
         pts.push([200 + 48 * s * s * s, 74 - 3.1 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]);
       }
       slab(pts, 11);
+      ink = "wood";
       var band = circle(200, 80, 0, 49, 20, "flat");
       band.forEach(function (p, i) { L(p, [p[0] + (p[0] - 200) * .14, p[1] + (i % 2 ? -7 : 7), p[2] * 1.14]); });
+      ink = "gold";
       flame3(188, 52, 0, 2); flame3(212, 52, 0, 2); flame3(200, 56, 0, 3); cross3(200, 33, 0, 24);
       for (i = 0; i < 16; i++) { var a = i * Math.PI / 8; L([200 + 60 * Math.cos(a), 72 + 52 * Math.sin(a), 8], [200 + 72 * Math.cos(a), 72 + 62 * Math.sin(a), 8]); }
     }],
     saints: [200, function () {
+      ink = "gold";
       for (var i = 0; i < 9; i++) crown(72 + i * 32, i % 2 ? 74 : 100, i % 2 ? 26 : -10, i === 4 ? 14 : 11);
     }],
     souls: [200, function () {
+      ink = "stone";
       [120, 200, 280].forEach(function (x, i) {
         var h = 30 + (i % 2) * 10, z = i % 2 ? 14 : -8;
         slab([[x - 14, 120], [x - 14, 120 - h], [x - 10, 112 - h], [x, 108 - h], [x + 10, 112 - h], [x + 14, 120 - h], [x + 14, 120]], 5, z);
         cross3(x, 114 - (i % 2) * 6, z - 6, 18, 1.2);
       });
-      [150, 240, 320].forEach(function (x, i) { candle(x, 120, -20 + i * 8, 13); });
+      paint("", function () { [150, 240, 320].forEach(function (x, i) { candle(x, 120, -20 + i * 8, 13); }); });
     }],
     candlemas: [200, function () {
       for (var i = 0; i < 7; i++) {
@@ -988,29 +1032,42 @@ drawMap();
       }
     }],
     joseph: [200, function () {
-      L([236, 122, 0], [236, 52, 0]); star3(236, 44, 0, 9); L([236, 70, 0], [248, 61, -6]); L([236, 84, 0], [224, 75, 6]);
+      ink = "wood";
+      paint("green", function () { L([236, 122, 0], [236, 52, 0]); L([236, 70, 0], [248, 61, -6]); L([236, 84, 0], [224, 75, 6]); });
+      star3(236, 44, 0, 9);
       slab([[128,70],[136,70],[136,108],[174,108],[174,118],[128,118]], 5, -6);
       slab([[262,114],[298,80],[302,84],[266,118]], 3, 6); slab([[288,76],[298,66],[316,86],[306,96]], 7, 6);
     }],
     apostles: [200, function () {
+      ink = "gold";
       [[132, 196, -6], [192, 128, 6]].forEach(function (k) {
         var a = circle(k[0], 44, k[2] - 4, 13, 12), b = circle(k[0], 44, k[2] + 4, 13, 12);
         a.forEach(function (p, i) { L(p, b[i]); }); circle(k[0], 44, k[2], 6, 10);
         var from = [k[0] + (k[1] > k[0] ? 9 : -9), 53, k[2]], to = [k[1], 114, k[2]], dir = k[1] > k[0] ? 1 : -1;
         L(from, to); L(to, [to[0] + 9 * dir, 105, k[2]]); L([to[0] - 9 * dir, 105, k[2]], [to[0], 96, k[2]]);
       });
+      ink = "stone";
       slab([[270,22],[277,34],[275,94],[265,94],[263,34]], 3); L([270, 22, 0], [270, 94, 0]);
       box(270, 99, 0, 22, 5, 5); box(270, 116, 0, 3, 17, 3); ball(270, 120, 0, 6);
     }]
   };
   var scene = SCENES[now.name];
   scene[1]();
+  ink = "";
+  // one path per colour used, under the plain ivory one
+  var layers = [""].concat(["gold", "fire", "red", "wood", "stone", "violet", "rose", "green", "white"].filter(function (c) {
+    return model.some(function (stroke) { return stroke.ink === c; });
+  })).map(function (c) {
+    var p = near;
+    if (c) { p = document.createElementNS(NS, "path"); p.setAttribute("class", "ink-" + c); svg.insertBefore(p, moving); }
+    return [c, p];
+  });
   var fit = 1;   // shrinks a tall or deep scene so none of it is cut off as it turns
 
   // Turn the model and draw it with perspective, seen from slightly above
-  function view3d(angle) {
+  function view3d(angle, only) {
     var mid = scene[0], c = Math.cos(angle), s = Math.sin(angle);
-    return model.map(function (stroke) {
+    return model.filter(function (stroke) { return only === undefined || stroke.ink === only; }).map(function (stroke) {
       return "M" + stroke.map(function (p) {
         var x = (p[0] - mid) * c - p[2] * s, z = (p[0] - mid) * s + p[2] * c, k = 420 / (420 + z);
         return (mid + x * k * fit).toFixed(1) + " " + (82 + (p[1] - 82 - z * 0.22) * k * fit).toFixed(1);
@@ -1037,7 +1094,8 @@ drawMap();
   function frame(t) {
     far.setAttribute("d", distance((t * 2.5) % 800));
     sky.setAttribute("d", lights); hill.setAttribute("d", woods);
-    near.setAttribute("d", view3d(spins[now.name] ? t * 0.14 : (scene[2] || 0) + sway * 0.7 * Math.sin(t * 0.2)));
+    var turn = spins[now.name] ? t * 0.14 : (scene[2] || 0) + sway * 0.7 * Math.sin(t * 0.2);
+    layers.forEach(function (l) { l[1].setAttribute("d", view3d(turn, l[0])); });
     var d = "";
     if (now.name === "christmas" || now.name === "epiphany") {   // the star of Bethlehem over the stable
       var glint = 1 + 0.18 * Math.sin(t * 2);
@@ -1072,6 +1130,47 @@ drawMap();
       try { localStorage.setItem("theme", t); } catch (e) {}
       label();
     });
+    label();
+  })();
+</script>
+<script>
+  // Soft arcade sounds, only in green mode. Made in code, so there are no audio files.
+  (function () {
+    var root = document.documentElement, mute = document.getElementById("mute"), ctx, muted = false;
+    try { muted = localStorage.getItem("muted") === "1"; } catch (e) {}
+    function label() { mute.textContent = muted ? "Sound: off" : "Sound: on"; }
+    function tone(from, to, length, delay) {
+      var Audio = window.AudioContext || window.webkitAudioContext;
+      if (muted || !Audio || !root.classList.contains("green")) return;
+      ctx = ctx || new Audio();
+      if (ctx.state === "suspended") ctx.resume();
+      var t = ctx.currentTime + (delay || 0), o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "square";
+      o.frequency.setValueAtTime(from, t);
+      o.frequency.exponentialRampToValueAtTime(to, t + length);
+      g.gain.setValueAtTime(0.04, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + length);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t + length);
+    }
+    mute.addEventListener("click", function () {
+      muted = !muted;
+      try { localStorage.setItem("muted", muted ? "1" : "0"); } catch (e) {}
+      label();
+    });
+    document.addEventListener("click", function (e) {
+      var hit = e.target.closest ? e.target.closest("button, a, .dot, fieldset input") : null;
+      if (!hit) return;
+      if (hit.classList.contains("dot")) tone(500, 1000, 0.09);   // picking a marker: a rising blip
+      else tone(320, 160, 0.05);                                  // everything else: a short click
+    });
+    // two notes when search results appear
+    var results = document.getElementById("results"), had = false;
+    new MutationObserver(function () {
+      var has = !!results.querySelector(".card");
+      if (has && !had) { tone(660, 660, 0.09); tone(990, 990, 0.16, 0.1); }
+      had = has;
+    }).observe(results, { childList: true, subtree: true });
     label();
   })();
 </script>
