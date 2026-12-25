@@ -152,6 +152,23 @@
   #mute { width:auto; font-size:.8rem; padding:8px 14px; }
   html:not(.green) #mute { display:none; }
 </style>
+<style>
+  /* Colour mode map: blue water, land in green, sand or snow */
+  #map .state { fill:none; stroke:none; }
+  html:not(.green) #map { --sea:#14406b; --grass:#35663a; --sand:#b0935a; --snow:#c3ced4; background-color:var(--sea); }
+  html:not(.green) #map .country, html:not(.green) #map .state { fill:var(--grass); }
+  html:not(.green) #map .sand { fill:var(--sand); }
+  html:not(.green) #map .snow { fill:var(--snow); }
+  html:not(.green) #map .country { stroke:#10261c; }
+  html:not(.green) #map .border { stroke:#10261c; opacity:.7; }
+  html:not(.green) #map .lake { fill:var(--sea); stroke:#10261c; }
+  html:not(.green) #map .dot { fill:#14100d; stroke-width:2.5; }
+  html:not(.green) #map .dot:hover, html:not(.green) #map .dot:focus, html:not(.green) #map .dot.on { fill:#fff4dc; }
+  html:not(.green) #map .label { fill:#fff4dc; stroke:#14100d; }
+  html:not(.green) #map .range { stroke:#fff4dc; stroke-width:2; filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+  html:not(.green) #map .mark { stroke:#fff4dc; }
+  html:not(.green) #map .you { stroke:#14100d; }
+</style>
 </head>
 <body>
 <main>
@@ -626,13 +643,27 @@ function drawMap() {
       var project = d3.geoMercator().scale(975 / (2 * Math.PI)).translate([487.5, 458]);
       var path = d3.geoPath(project);
       var countries = topojson.feature(world, world.objects.countries).features.filter(function (f) { return f.properties.name !== "Antarctica"; });
+      // Land colours for colour mode, split along the borders. Anything not listed is green.
+      var SNOW = ["Canada", "Russia", "Greenland", "Iceland", "Alaska"];
+      var SAND = ["Morocco", "W. Sahara", "Algeria", "Tunisia", "Libya", "Egypt", "Mauritania", "Mali", "Niger", "Chad", "Sudan",
+        "Eritrea", "Djibouti", "Somalia", "Somaliland", "Namibia", "Botswana", "Saudi Arabia", "Yemen", "Oman", "United Arab Emirates",
+        "Qatar", "Kuwait", "Iraq", "Iran", "Jordan", "Israel", "Palestine", "Syria", "Afghanistan", "Pakistan", "Turkmenistan",
+        "Uzbekistan", "Kazakhstan", "Mongolia", "Australia", "Arizona", "Nevada", "New Mexico", "Utah"];
+      function ground(f) {
+        var name = f.properties && f.properties.name;
+        return SNOW.indexOf(name) > -1 ? " snow" : SAND.indexOf(name) > -1 ? " sand" : "";
+      }
       // Each island and border is its own small path, so the browser can skip whatever is off screen
       countries.forEach(function (f) {
         var g = f.geometry;
         if (!g) return;
         (g.type === "Polygon" ? [g.coordinates] : g.coordinates).forEach(function (c) {
-          shape("path", { d: path({ type: "Polygon", coordinates: c }), "class": "country" });
+          shape("path", { d: path({ type: "Polygon", coordinates: c }), "class": "country" + ground(f) });
         });
+      });
+      // US states are painted over the country, so each can have its own colour
+      topojson.feature(us, us.objects.states).features.forEach(function (f) {
+        if (f.geometry) shape("path", { d: path(f), "class": "state" + ground(f) });
       });
       var mesh = topojson.mesh(us, us.objects.states, function (a, b) { return a !== b; });
       ((mesh && mesh.coordinates) || []).forEach(function (c) {
