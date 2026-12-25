@@ -1,6 +1,6 @@
 {
-  "name": "Sedevacantist Map",
-  "short_name": "Sede Map",
+  "name": "Sede Seek",
+  "short_name": "Sede Seek",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#000000",

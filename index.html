@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Church Finder</title>
+<title>Sede Seek</title>
 <!-- Home screen app -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Sede Map">
+<meta name="apple-mobile-web-app-title" content="Sede Seek">
 <style>
   :root { color-scheme: dark; --g:#33ff66; --text:#b9f5c8; --dim:#5fae77; --line:#1d6b35; }
   body { margin:0; background:#000; color:var(--text); font:16px/1.5 "Courier New", ui-monospace, monospace; }
@@ -61,13 +61,25 @@
   .key svg { width:14px; height:14px; vertical-align:-2px; margin-right:5px; fill:none; stroke:var(--g); stroke-width:2; }
   .links { margin-top:24px; }
   #map .dot:hover, #map .dot:focus, #map .dot.on { fill:#eafff0; filter:drop-shadow(0 0 5px var(--g)); }
+  /* Vector arcade look */
+  .scene { border:1px solid var(--line); border-bottom:0; }
+  #scene { display:block; width:100%; height:auto; aspect-ratio:400/130; }
+  #scene path { fill:none; stroke:var(--g); stroke-width:1.2; stroke-linejoin:miter; vector-effect:non-scaling-stroke; }
+  h1.vector { border-top:1px solid var(--g); border-bottom:1px solid var(--g); padding:14px 0; margin:0 0 10px; line-height:0; }
+  h1.vector svg { display:block; width:80%; margin:0 auto; height:auto; fill:none; stroke:var(--g); stroke-width:.55; stroke-linecap:square; }
+  input, button, textarea { clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+    background:linear-gradient(135deg,transparent 6.5px,var(--line) 6.5px 8px,transparent 8px) top left/20px 20px no-repeat,
+               linear-gradient(315deg,transparent 6.5px,var(--line) 6.5px 8px,transparent 8px) bottom right/20px 20px no-repeat #000; }
+  fieldset input { clip-path:none; }
+  button { text-transform:uppercase; letter-spacing:.2em; font-weight:bold; }
 </style>
 </head>
 <body>
 <main>
 
 <section id="finder">
-  <h1>Church Finder</h1>
+  <div class="scene"><svg id="scene" viewBox="0 0 400 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
+  <h1 class="vector" aria-label="Sede Seek"><svg viewBox="-.5 -.5 53 7" aria-hidden="true"><path transform="translate(0 0)" d="M4 0H0V3H4V6H0"/><path transform="translate(6 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(12 0)" d="M0 0H2.5L4 1.5V4.5L2.5 6H0Z"/><path transform="translate(18 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(30 0)" d="M4 0H0V3H4V6H0"/><path transform="translate(36 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(42 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(48 0)" d="M0 0V6M4 0L0 3L4 6"/></svg></h1>
   <p class="muted">Find sedevacantist chapels, schools, convents and seminaries around the world.</p>
   <fieldset id="types" aria-label="Show these places">
     <label><input type="checkbox" value="church" checked>Churches and chapels</label>
@@ -624,6 +636,351 @@ window.addEventListener("hashchange", route);
 route();
 if (listMissing) el("results").textContent = "Sorry, our listings couldn't load. Please refresh the page or try again later.";
 drawMap();
+</script>
+<script>
+// The horizon scene at the top. Line drawings only, and it follows the Church year.
+(function () {
+  var svg = document.getElementById("scene"), NS = "http://www.w3.org/2000/svg";
+  function path() { var p = document.createElementNS(NS, "path"); svg.appendChild(p); return p; }
+  var far = path(), near = path(), moving = path(), sight = 82;
+  far.setAttribute("style", "opacity:.55");   // dimmer, so the foreground stands out
+
+  // ---- Which season is it? ----
+  function easter(y) {   // Gregorian calendar date of Easter Sunday
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((8 * b + 13) / 25) + 15) % 30,
+        l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+    return Date.UTC(y, Math.floor(n / 31) - 1, n % 31 + 1);
+  }
+  function season(date) {
+    var y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate(), day = Date.UTC(y, m - 1, d), DAY = 864e5;
+    var xmas = Date.UTC(y, 11, 25), advent = xmas - ((new Date(xmas).getUTCDay() || 7) + 21) * DAY;
+    if ((m === 12 && d >= 25) || (m === 1 && d <= 5)) return { name: "christmas" };
+    if (m === 1 && d <= 13) return { name: "epiphany" };
+    if (day >= advent && day < xmas) return { name: "advent", week: Math.min(4, Math.floor((day - advent) / (7 * DAY)) + 1) };
+    var after = Math.round((day - easter(y)) / DAY);
+    if (after >= -46 && after < -14) return { name: "lent" };
+    if (after >= -14 && after < 0) return { name: "passion" };
+    if (after >= 0 && after < 49) return { name: "easter" };
+    if (after >= 49 && after < 56) return { name: "pentecost" };
+    return { name: "ordinary" };
+  }
+  // Big feasts have their own scene for the day
+  function feast(date) {
+    var y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate(), sunday = date.getDay() === 0;
+    var after = Math.round((Date.UTC(y, m - 1, d) - easter(y)) / 864e5);
+    if (after === 39) return "ascension";
+    if (after === 60) return "corpus";
+    if (after === 68) return "heart";
+    if (after >= -7 && after <= 7) return null;   // Holy Week and Easter week give way to nothing else
+    var fixed = { "2-2": "candlemas", "3-19": "joseph", "6-29": "apostles", "8-15": "assumption", "11-1": "saints", "12-8": "immaculate" }[m + "-" + d];
+    if (fixed) return fixed;
+    if (m === 10 && sunday && d >= 25) return "king";   // last Sunday of October
+    if (m === 11 && ((d === 2 && !sunday) || (d === 3 && date.getDay() === 1))) return "souls";
+    return null;
+  }
+
+  // Add ?date=2027-03-28 to the address to preview another day
+  var asked = /[?&]date=(\d{4})-(\d\d)-(\d\d)/.exec(location.search);
+  var today = asked ? new Date(+asked[1], asked[2] - 1, +asked[3]) : new Date();
+  var now = season(today);
+  if (feast(today)) now = { name: feast(today) };
+  // Sun by day, moon by night, going by the visitor's clock (add ?hour=14 to preview)
+  var hour = /[?&]hour=(\d+)/.exec(location.search);
+  hour = hour ? +hour[1] : new Date().getHours();
+  var daytime = hour >= 6 && hour < 18;
+
+  // ---- Drawing pieces ----
+  function line(points) { return "M" + points.join("L"); }
+  function cross(x, foot, h) { return "M" + x + " " + foot + "v" + -h + "M" + (x - h * 0.26) + " " + (foot - h * 0.7) + "h" + h * 0.52; }
+  function ring(x, y, r) { return "M" + (x - r) + " " + y + "a" + r + " " + r + " 0 1 0 " + 2 * r + " 0a" + r + " " + r + " 0 1 0 " + -2 * r + " 0"; }
+  function star(x, y, r) {
+    return "M" + x + " " + (y - r) + "v" + 2 * r + "M" + (x - r) + " " + y + "h" + 2 * r +
+           "M" + (x - r / 2) + " " + (y - r / 2) + "l" + r + " " + r + "M" + (x + r / 2) + " " + (y - r / 2) + "l" + -r + " " + r;
+  }
+  function flame(x, y, s) { return "M" + x + " " + y + "l" + -2 * s + " " + -3 * s + "l" + 2 * s + " " + -5 * s + "l" + 2 * s + " " + 5 * s + "Z"; }
+  function rays(x, y, from, to, n) {
+    var d = "";
+    for (var i = 0; i < n; i++) {
+      var a = 2 * Math.PI * i / n, len = i % 2 ? to - (to - from) / 2.5 : to;
+      d += line([[x + from * Math.cos(a), y + from * Math.sin(a)], [x + len * Math.cos(a), y + len * Math.sin(a)]]);
+    }
+    return d;
+  }
+  function sun(x, y) { return ring(x, y, 11) + rays(x, y, 15, 23, 12); }
+  // ---- The distance: turns slowly, and repeats every 800 units ----
+  var peaks = [[0,82],[34,62],[52,72],[80,44],[112,82],[150,82],[178,66],[196,74],[214,58],[250,82],
+               [288,82],[312,66],[336,58],[356,57],[378,64],[408,82],[428,82],[448,60],[470,70],[492,50],[540,82],
+               [600,82],[628,68],[660,48],[676,60],[696,54],[730,82],[800,82]];
+  function chapelFar(x) { return "M" + x + " 82v-10l9 -7l9 7v10M" + (x + 18) + " 82v-19l5 -9l5 9v19" + cross(x + 23, 54, 10); }
+  function distance(shift) {
+    var d = "M0 " + sight + "H400", n;
+    var calvary = now.name === "passion" || now.name === "lent" || now.name === "ordinary";
+    for (n = -1; n <= 1; n++) {
+      var o = n * 800 - shift;
+      d += "M" + peaks.map(function (p) { return (p[0] + o) + " " + p[1]; }).join("L") +
+           "M" + (80 + o) + " 44L" + (90 + o) + " 82M" + (492 + o) + " 50L" + (500 + o) + " 82M" + (660 + o) + " 48L" + (650 + o) + " 82" +
+           chapelFar(122 + o) + chapelFar(562 + o) + chapelFar(748 + o);
+      if (calvary) d += cross(346 + o, 57.5, 34) + cross(322 + o, 62.5, 24) + cross(372 + o, 62, 24);
+      if (now.name !== "easter") d += daytime ? sun(240 + o, 30) :
+        "M" + (232 + o) + " 16c14 4 14 22 0 28c24 2 26 -30 0 -28" + (now.name === "christmas" || now.name === "epiphany" ? "" : star(466 + o, 23, 8));
+    }
+    return d;
+  }
+
+  // ---- The foreground, built from 3D line shapes ----
+  // Points are [x, y, depth]: x and y match the 400 x 130 picture, depth is positive going away
+  var model = [];
+  function L() { model.push(Array.prototype.slice.call(arguments)); }
+  function chain(points, closed) { model.push(closed ? points.concat([points[0]]) : points); }
+  // A flat outline given thickness
+  function slab(pts, d, z, closed) {
+    z = z || 0;
+    var front = pts.map(function (p) { return [p[0], p[1], z - d]; }), back = pts.map(function (p) { return [p[0], p[1], z + d]; });
+    chain(front, closed !== false); chain(back, closed !== false);
+    for (var i = 0; i < pts.length; i++) L(front[i], back[i]);
+  }
+  function circle(x, y, z, r, n, plane) {
+    var pts = [];
+    for (var i = 0; i < n; i++) {
+      var a = 2 * Math.PI * i / n, c = r * Math.cos(a), s = r * Math.sin(a);
+      pts.push(plane === "flat" ? [x + c, y, z + s] : plane === "side" ? [x, y + s, z + c] : [x + c, y + s, z]);
+    }
+    chain(pts, true);
+    return pts;
+  }
+  function ball(x, y, z, r) { circle(x, y, z, r, 10); circle(x, y, z, r, 10, "flat"); circle(x, y, z, r, 10, "side"); }
+  function cone(x, top, foot, z, r, n) {
+    var base = circle(x, foot, z, r, n || 6, "flat");
+    base.forEach(function (p) { L(p, [x, top, z]); });
+  }
+  function box(x, y, z, w, h, d) { slab([[x - w, y], [x + w, y], [x + w, y - h], [x - w, y - h]], d, z); }
+  function prism(x, y, z, top, foot, n) { var a = circle(x, y, z, top, n, "flat"), b = circle(x, foot.y, z, foot.r, n, "flat"); a.forEach(function (p, i) { L(p, b[i]); }); }
+  function star3(x, y, z, r) {
+    L([x - r, y, z], [x + r, y, z]); L([x, y - r, z], [x, y + r, z]); L([x, y, z - r], [x, y, z + r]);
+    L([x - r / 2, y - r / 2, z], [x + r / 2, y + r / 2, z]); L([x + r / 2, y - r / 2, z], [x - r / 2, y + r / 2, z]);
+  }
+  function flame3(x, y, z, s) {
+    var tip = [x, y - 8 * s, z], foot = [x, y, z];
+    chain([foot, [x - 2 * s, y - 3 * s, z], tip, [x + 2 * s, y - 3 * s, z]], true);
+    chain([foot, [x, y - 3 * s, z - 2 * s], tip, [x, y - 3 * s, z + 2 * s]], true);
+  }
+  function candle(x, foot, z, h, lit) { box(x, foot, z, 4, h, 4); if (lit !== false) flame3(x, foot - h - 2, z, 1.3); }
+  function cross3(x, foot, z, h, t) {
+    t = t || h * 0.07;
+    var a = h * 0.28, bar = foot - h * 0.7;
+    slab([[x - t, foot], [x - t, bar + t], [x - a, bar + t], [x - a, bar - t], [x - t, bar - t], [x - t, foot - h], [x + t, foot - h],
+          [x + t, bar - t], [x + a, bar - t], [x + a, bar + t], [x + t, bar + t], [x + t, foot]], t, z);
+  }
+  // A robed figure
+  function person(x, foot, h, z, halo) {
+    var r = h * 0.12, head = foot - h + r;
+    cone(x, head + r, foot, z, h * 0.2, 6);
+    ball(x, head, z, r);
+    if (halo) circle(x, head, z + r, r * 1.8, 12);
+  }
+  function king(x, foot, h, z) {
+    var r = h * 0.12, y = foot - h, base = circle(x, y, z, r, 6, "flat");
+    person(x, foot, h, z);
+    base.forEach(function (p, i) { var q = base[(i + 1) % 6]; chain([p, [(p[0] + q[0]) / 2, y - r * 1.4, (p[2] + q[2]) / 2], q]); });
+    L([x, y + h * 0.4, z], [x - h * 0.3, y + h * 0.45, z - 6]);
+    box(x - h * 0.3 - 4, y + h * 0.5, z - 6, 4, 8, 4);
+  }
+  function cloud3(x, y, z) {
+    slab([[x - 34, y], [x - 30, y - 8], [x - 22, y - 9], [x - 16, y - 15], [x - 6, y - 16], [x + 2, y - 11], [x + 11, y - 14], [x + 22, y - 9], [x + 30, y - 7], [x + 34, y]], 9, z);
+  }
+
+  var CHAPEL = {
+    v: [[-1,0,-1.4],[1,0,-1.4],[1,0,1.8],[-1,0,1.8],[-1,1.3,-1.4],[1,1.3,-1.4],[1,1.3,1.8],[-1,1.3,1.8],[0,2.1,-1.4],[0,2.1,1.8],
+        [-.5,0,-2.3],[.5,0,-2.3],[.5,0,-1.4],[-.5,0,-1.4],[-.5,2.6,-2.3],[.5,2.6,-2.3],[.5,2.6,-1.4],[-.5,2.6,-1.4],[0,3.9,-1.85],
+        [0,4.7,-1.85],[-.3,4.4,-1.85],[.3,4.4,-1.85],[-.22,0,-2.3],[-.22,.7,-2.3],[0,.95,-2.3],[.22,.7,-2.3],[.22,0,-2.3]],
+    e: [[0,1],[1,2],[2,3],[3,0],[4,7],[5,6],[6,7],[0,4],[1,5],[2,6],[3,7],[4,8],[8,5],[7,9],[9,6],[8,9],
+        [10,11],[11,12],[13,10],[10,14],[11,15],[12,16],[13,17],[14,15],[15,16],[16,17],[17,14],[14,18],[15,18],[16,18],[17,18],
+        [18,19],[20,21],[22,23],[23,24],[24,25],[25,26]]
+  };
+  function chapel() {
+    var pts = CHAPEL.v.map(function (v) { return [150 + v[0] * 22, 120 - v[1] * 22, v[2] * 22]; });
+    CHAPEL.e.forEach(function (e) { L(pts[e[0]], pts[e[1]]); });
+  }
+  function stable() {
+    [-22, 22].forEach(function (z) {
+      L([98, 118, z], [98, 68, z]); L([186, 118, z], [186, 68, z]);
+      chain([[86, 72, z], [142, 40, z], [198, 72, z]]);
+    });
+    L([86, 72, -22], [86, 72, 22]); L([142, 40, -22], [142, 40, 22]); L([198, 72, -22], [198, 72, 22]);
+    chain([[88, 118, -24], [196, 118, -24], [196, 118, 24], [88, 118, 24]], true);
+    slab([[128, 105], [156, 105], [150, 113], [134, 113]], 7, -6);       // manger
+    L([134, 113, -13], [130, 118, -13]); L([150, 113, -13], [154, 118, -13]);
+    ball(135, 101, -6, 3.5); circle(135, 101, 0, 7, 12);                 // the Child
+    person(113, 118, 32, -4, true);                                      // Our Lady, kneeling
+    person(172, 118, 42, 4, true);                                       // Saint Joseph
+    chain([[183, 118, 0], [183, 72, 0], [180, 68, 0], [176, 70, 0]]);
+  }
+
+  // Each scene: the middle it turns around, and what to draw
+  var SCENES = {
+    ordinary: [150, chapel, -0.85],
+    passion: [150, chapel, -0.85],
+    advent: [200, function () {
+      circle(200, 112, 0, 64, 28, "flat"); circle(200, 112, 0, 48, 28, "flat"); circle(200, 107, 0, 56, 28, "flat");
+      [[152, 0], [200, -52], [248, 0], [200, 52]].forEach(function (c, i) { candle(c[0], 110, c[1], 38, i < now.week); });
+    }],
+    christmas: [210, function () { stable(); king(242, 118, 38, -14); king(280, 120, 40, 8); king(318, 118, 37, -6); }],
+    epiphany: [180, function () { stable(); king(216, 122, 34, -30); king(246, 119, 40, -8); king(282, 118, 38, 10); }],
+    lent: [200, function () {
+      var i, a, inner = circle(200, 102, 0, 44, 18, "flat"), outer = circle(200, 108, 0, 54, 18, "flat"), top = circle(200, 96, 0, 50, 18, "flat");
+      for (i = 0; i < 18; i++) {
+        chain([inner[i], top[(i + 2) % 18], outer[(i + 4) % 18]]);
+        a = i * Math.PI / 9;
+        L(outer[i], [200 + 70 * Math.cos(a), 108 + (i % 2 ? -10 : 9), 70 * Math.sin(a)]);
+      }
+    }],
+    easter: [132, function () {
+      slab([[60, 120], [72, 80], [100, 58], [140, 52], [176, 66], [196, 94], [204, 120]], 28);
+      var door = [[108, 120], [108, 96], [112, 84], [120, 76], [130, 74], [140, 76], [148, 84], [152, 96], [152, 120]];
+      chain(door.map(function (p) { return [p[0], p[1], -29]; })); slab(door, 6, -34, false);
+      var a = circle(184, 101, -44, 19, 14), b = circle(184, 101, -34, 19, 14);
+      a.forEach(function (p, i) { L(p, b[i]); }); circle(184, 101, -44, 13, 14);
+    }],
+    pentecost: [200, function () {
+      slab([[200,16],[195,28],[168,18],[140,14],[158,28],[150,30],[170,38],[164,42],[192,46],[190,62],[180,74],[200,68],[220,74],[210,62],
+            [208,46],[236,42],[230,38],[250,30],[242,28],[260,14],[232,18],[205,28]], 7);
+      ball(200, 30, 0, 9);
+      for (var i = 0; i < 12; i++) flame3(200 + 130 * Math.cos(i * Math.PI / 6), 112 + 10 * Math.sin(i * Math.PI / 6), 45 * Math.sin(i * Math.PI / 6), 1.6);
+    }],
+    king: [200, function () {
+      var low = circle(200, 120, 0, 46, 16, "flat"), rim = circle(200, 110, 0, 46, 16, "flat"), tips = [];
+      low.forEach(function (p, i) { L(p, rim[i]); });
+      for (var i = 0; i < 16; i++) {
+        var a = 2 * Math.PI * i / 16, up = i % 2 === 0, r = up ? 56 : 46;
+        tips.push([200 + r * Math.cos(a), up ? 64 : 92, r * Math.sin(a)]);
+        if (up) ball(200 + r * Math.cos(a), 61, r * Math.sin(a), 3.5);
+      }
+      chain(tips, true);
+      tips.forEach(function (p, i) { L(p, rim[i]); });
+      [0, 4, 8, 12].forEach(function (i) { chain([tips[i], [200 + (tips[i][0] - 200) * .55, 46, tips[i][2] * .55], [200, 40, 0]]); });
+      ball(200, 35, 0, 6); cross3(200, 29, 0, 22);
+    }],
+    ascension: [200, function () {
+      person(200, 62, 46, 0, true); L([193, 30, 0], [178, 20, -8]); L([207, 30, 0], [222, 20, -8]); cloud3(200, 76, 0);
+      [[112, -10], [142, 24], [258, 24], [290, -10]].forEach(function (p) { person(p[0], 122, 32, p[1]); });
+    }],
+    assumption: [200, function () {
+      person(200, 86, 50, 0, true); cloud3(184, 100, -14); cloud3(218, 106, 14);
+      [[146, 36, 10], [254, 36, -10], [158, 68, -30], [242, 68, 30], [200, 16, 0]].forEach(function (s) { star3(s[0], s[1], s[2], 6); });
+    }],
+    immaculate: [200, function () {
+      person(200, 94, 52, 0, true);
+      for (var i = 0; i < 12; i++) star3(200 + 26 * Math.cos(i * Math.PI / 6), 48 + 26 * Math.sin(i * Math.PI / 6), 6, 3);
+      slab([[164,94],[176,104],[188,109],[200,111],[212,109],[224,104],[236,94],[222,100],[200,103],[178,100]], 6);
+      slab([[148,118],[170,109],[190,119],[210,109],[230,119],[248,111],[263,114],[255,121],[248,117],[230,124],[210,115],[190,124],[170,115]], 4);
+    }],
+    corpus: [200, function () {
+      var a = circle(200, 54, -5, 19, 16), b = circle(200, 54, 5, 19, 16);
+      a.forEach(function (p, i) { L(p, b[i]); }); circle(200, 54, 0, 12, 16); cross3(200, 62, 0, 15, 1);
+      for (var i = 0; i < 24; i++) { var t = i * Math.PI / 12, r = i % 2 ? 32 : 40; L([200 + 21 * Math.cos(t), 54 + 21 * Math.sin(t), 0], [200 + r * Math.cos(t), 54 + r * Math.sin(t), 0]); }
+      cross3(200, 16, 0, 13, 1.2); box(200, 108, 0, 4, 15, 4); ball(200, 98, 0, 7);
+      var top = circle(200, 108, 0, 7, 8, "flat"), foot = circle(200, 122, 0, 30, 8, "flat");
+      top.forEach(function (p, i) { L(p, foot[i]); });
+      candle(132, 122, 0, 38); candle(268, 122, 0, 38);
+    }],
+    heart: [200, function () {
+      var pts = [];
+      for (var i = 0; i < 24; i++) {
+        var t = i * Math.PI / 12, s = Math.sin(t);
+        pts.push([200 + 48 * s * s * s, 74 - 3.1 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]);
+      }
+      slab(pts, 11);
+      var band = circle(200, 80, 0, 49, 20, "flat");
+      band.forEach(function (p, i) { L(p, [p[0] + (p[0] - 200) * .14, p[1] + (i % 2 ? -7 : 7), p[2] * 1.14]); });
+      flame3(188, 52, 0, 2); flame3(212, 52, 0, 2); flame3(200, 56, 0, 3); cross3(200, 33, 0, 24);
+      for (i = 0; i < 16; i++) { var a = i * Math.PI / 8; L([200 + 60 * Math.cos(a), 72 + 52 * Math.sin(a), 8], [200 + 72 * Math.cos(a), 72 + 62 * Math.sin(a), 8]); }
+    }],
+    saints: [200, function () {
+      for (var i = 0; i < 9; i++) person(64 + i * 34, i % 2 ? 112 : 122, i === 4 ? 46 : 36, i % 2 ? 26 : -10, true);
+    }],
+    souls: [200, function () {
+      [120, 200, 280].forEach(function (x, i) {
+        var h = 30 + (i % 2) * 10, z = i % 2 ? 14 : -8;
+        slab([[x - 14, 120], [x - 14, 120 - h], [x - 10, 112 - h], [x, 108 - h], [x + 10, 112 - h], [x + 14, 120 - h], [x + 14, 120]], 5, z);
+        cross3(x, 114 - (i % 2) * 6, z - 6, 18, 1.2);
+      });
+      [150, 240, 320].forEach(function (x, i) { candle(x, 120, -20 + i * 8, 13); });
+    }],
+    candlemas: [200, function () {
+      for (var i = 0; i < 7; i++) {
+        var x = 110 + i * 30, z = Math.abs(3 - i) * 13 - 20;
+        candle(x, 116, z, 28 + (3 - Math.abs(3 - i)) * 9);
+        circle(x, 119, z, 10, 8, "flat");
+      }
+    }],
+    joseph: [200, function () {
+      person(200, 122, 66, 0, true);
+      L([236, 122, 0], [236, 52, 0]); star3(236, 44, 0, 9); L([236, 70, 0], [248, 61, -6]); L([236, 84, 0], [224, 75, 6]);
+      slab([[128,70],[136,70],[136,108],[174,108],[174,118],[128,118]], 5, -6);
+      slab([[262,114],[298,80],[302,84],[266,118]], 3, 6); slab([[288,76],[298,66],[316,86],[306,96]], 7, 6);
+    }],
+    apostles: [200, function () {
+      [[132, 196, -6], [192, 128, 6]].forEach(function (k) {
+        var a = circle(k[0], 44, k[2] - 4, 13, 12), b = circle(k[0], 44, k[2] + 4, 13, 12);
+        a.forEach(function (p, i) { L(p, b[i]); }); circle(k[0], 44, k[2], 6, 10);
+        var from = [k[0] + (k[1] > k[0] ? 9 : -9), 53, k[2]], to = [k[1], 114, k[2]], dir = k[1] > k[0] ? 1 : -1;
+        L(from, to); L(to, [to[0] + 9 * dir, 105, k[2]]); L([to[0] - 9 * dir, 105, k[2]], [to[0], 96, k[2]]);
+      });
+      slab([[270,22],[277,34],[275,94],[265,94],[263,34]], 3); L([270, 22, 0], [270, 94, 0]);
+      box(270, 99, 0, 22, 5, 5); box(270, 116, 0, 3, 17, 3); ball(270, 120, 0, 6);
+    }]
+  };
+  var scene = SCENES[now.name];
+  scene[1]();
+  var fit = 1;   // shrinks a tall or deep scene so none of it is cut off as it turns
+
+  // Turn the model and draw it with perspective, seen from slightly above
+  function view3d(angle) {
+    var mid = scene[0], c = Math.cos(angle), s = Math.sin(angle);
+    return model.map(function (stroke) {
+      return "M" + stroke.map(function (p) {
+        var x = (p[0] - mid) * c - p[2] * s, z = (p[0] - mid) * s + p[2] * c, k = 420 / (420 + z);
+        return (mid + x * k * fit).toFixed(1) + " " + (82 + (p[1] - 82 - z * 0.22) * k * fit).toFixed(1);
+      }).join("L");
+    }).join("");
+  }
+  // Wide scenes turn less, so they can stay large
+  var sway = { christmas: 0.16, epiphany: 0.18, saints: 0.18, candlemas: 0.25, souls: 0.22, ascension: 0.25, apostles: 0.3, joseph: 0.3 }[now.name] || 0.42;
+
+  (function () {
+    var low = 0, high = 0, all = { advent: 1, lent: 1, king: 1 }[now.name];
+    for (var a = all ? 0 : (scene[2] || 0) - sway; a <= (all ? 6.3 : (scene[2] || 0) + sway); a += 0.08) {
+      view3d(a).split(/[ML]/).forEach(function (pair) {
+        if (!pair) return;
+        var y = +pair.split(" ")[1];
+        low = Math.max(low, y - 82); high = Math.max(high, 82 - y);
+      });
+    }
+    fit = Math.min(1, 45 / low, 77 / high);
+  })();
+  // Round things turn all the way; scenes with a front sway from side to side
+  var spins = { advent: 1, lent: 1, king: 1 };
+
+  function frame(t) {
+    far.setAttribute("d", distance((t * 6) % 800));
+    near.setAttribute("d", view3d(spins[now.name] ? t * 0.3 : (scene[2] || 0) + sway * Math.sin(t * 0.35)));
+    var d = "";
+    if (now.name === "christmas" || now.name === "epiphany") {   // the star of Bethlehem over the stable
+      var glint = 1 + 0.18 * Math.sin(t * 2);
+      var sx = scene[0] + (142 - scene[0]) * fit, sy = 82 - 64 * fit;   // stays over the roof
+      d = star(sx, sy, 11 * glint * fit) + "M" + sx + " " + (sy + 13 * fit) + "v" + 3 * fit;
+    }
+    moving.setAttribute("d", d);
+  }
+  frame(8);
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var visible = true, last = 0;
+  if (window.IntersectionObserver) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }).observe(svg);
+  (function tick(ms) {
+    if (visible && ms - last > 33) { last = ms; frame(8 + ms / 1000); }
+    requestAnimationFrame(tick);
+  })(0);
+})();
 </script>
 </body>
 </html>

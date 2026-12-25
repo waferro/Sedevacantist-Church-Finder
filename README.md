@@ -1,4 +1,4 @@
-# Church Finder
+# Sede Seek
 
 A simple dark mode page that finds the closest listed church by US ZIP code or address, with a map.
 
