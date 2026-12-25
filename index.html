@@ -48,6 +48,8 @@
   #zoom button { flex:1; }
   #map .land { fill:none; stroke:var(--g); stroke-width:1.5; vector-effect:non-scaling-stroke; filter:drop-shadow(0 0 3px var(--g)); }
   #map .dot { fill:#000; stroke:var(--g); stroke-width:2; cursor:pointer; }
+  #map, #map .dot { -webkit-tap-highlight-color:transparent; }
+  #map .dot:focus { outline:none; }   /* the marker itself lights up instead of showing a box */
   #map .dot.on { animation:blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity:.15; } }
   @media (prefers-reduced-motion: reduce) { #map .dot.on { animation:none; } }
