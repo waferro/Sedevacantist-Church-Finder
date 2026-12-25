@@ -72,7 +72,82 @@
                linear-gradient(315deg,transparent 6.5px,var(--line) 6.5px 8px,transparent 8px) bottom right/20px 20px no-repeat #000; }
   fieldset input { clip-path:none; }
   button { text-transform:uppercase; letter-spacing:.2em; font-weight:bold; }
+  input::placeholder { font-size:.9em; }
 </style>
+<style>
+  /* Missal colors: ivory text, red headings, gold rules */
+  :root { --g:#e8dfc8; --text:#e8dfc8; --dim:#a89c82; --line:#6b5a34; --red:#c0433b; --gold:#b8974a; }
+  body { background:#0c0a09; }
+  h1, h2 { color:var(--red); border-color:var(--gold); }
+  h1.vector { border-top:0; border-bottom:3px double var(--gold); }
+  h1.vector svg { stroke:var(--red); }
+  .scene { border:1px solid var(--gold); }
+  #scene path { stroke:var(--g); stroke-width:.9; }
+  input, button, textarea { clip-path:none; background:#0c0a09; border:1px solid var(--line); }
+  button { border-color:var(--gold); }
+  fieldset input { border-color:var(--gold); background:#0c0a09 center / 100% 100% no-repeat; }
+  fieldset input:checked { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3 3L15 15M15 3L3 15' stroke='%23c0433b' stroke-width='2'/%3E%3C/svg%3E"); }
+  #map { background-color:#0c0a09; }
+  #map .country, #map .lake { stroke:#8a7748; }
+  #map .lake { fill:#0c0a09; }
+  #map .dot { fill:#0c0a09; }
+  #map .dot:hover, #map .dot:focus, #map .dot.on { fill:var(--red); filter:none; }
+  #map .label { stroke:#0c0a09; }
+  #map .you { fill:#fff; }
+  .card strong, a { color:var(--gold); }
+</style>
+<style>
+  /* Colour: liturgical accent, night/day sky, markers coloured by kind */
+  :root { --accent:#b8974a; --church:#e0574d; --school:#e2b23f; --convent:#a58be0; --seminary:#55b98a; --sea:#0d1826; }
+  body.v-violet { --accent:#8d62c4; } body.v-red { --accent:#c0433b; } body.v-green { --accent:#3f9a62; } body.v-black { --accent:#77737c; }
+  .scene { border:2px solid var(--accent); background:linear-gradient(#0e1636 0, #2c2350 45%, #5a3450 63%, #2a1d14 63.5%, #15100c 100%); }
+  body.day .scene { background:linear-gradient(#173a66 0, #35628a 45%, #7d8590 63%, #343a20 63.5%, #191b10 100%); }
+  #scene path { stroke:#fbefd0; stroke-width:1.1; }
+  #scene path:first-child { stroke:#a9a6d6; }
+  #scene path.sky { stroke:#ffd469; }
+  #scene path.hill { stroke:#e08a6a; }
+  h1.vector { border-bottom-color:var(--accent); }
+  #searchForm button:not([type]) { background:#9c2f2a; border-color:var(--gold); color:#fff4dc; }
+  #map { background-color:var(--sea); }
+  #map .country { stroke:#c2a15a; }
+  #map .lake { fill:var(--sea); stroke:#5b86a8; }
+  #map .border { stroke:#6f6040; }
+  #map .dot { fill:var(--sea); stroke:var(--church); }
+  #map .dot[data-type=school] { stroke:var(--school); }
+  #map .dot[data-type=convent] { stroke:var(--convent); }
+  #map .dot[data-type=seminary] { stroke:var(--seminary); }
+  #map .dot:hover, #map .dot:focus, #map .dot.on { fill:#fff4dc; }
+  #map .label { stroke:var(--sea); }
+  .key svg.k-church { stroke:var(--church); } .key svg.k-school { stroke:var(--school); }
+  .key svg.k-convent { stroke:var(--convent); } .key svg.k-seminary { stroke:var(--seminary); }
+  .card { border-left:4px solid var(--accent); }
+</style>
+<style>
+  /* Green mode: the original black and green, switched at the bottom of the page */
+  #theme { width:auto; font-size:.8rem; padding:8px 14px; }
+  html.green { --g:#33ff66; --text:#b9f5c8; --dim:#5fae77; --line:#1d6b35; --red:#33ff66; --gold:#33ff66; --accent:#33ff66;
+    --church:#33ff66; --school:#33ff66; --convent:#33ff66; --seminary:#33ff66; --sea:#000; }
+  html.green body { --accent:#33ff66; background:#000; }
+  html.green .scene { border:1px solid var(--line); background:#000; }
+  html.green #scene path, html.green #scene path:first-child, html.green #scene path.sky, html.green #scene path.hill { stroke:#33ff66; }
+  html.green input, html.green textarea, html.green button { background:#000; }
+  html.green #searchForm button:not([type]) { background:#000; border-color:var(--g); color:var(--g); }
+  html.green button:hover, html.green #searchForm button:not([type]):hover { background:var(--g); color:#000; }
+  html.green fieldset input { background-color:#000; }
+  html.green fieldset input:checked { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3 3L15 15M15 3L3 15' stroke='%2333ff66' stroke-width='2'/%3E%3C/svg%3E"); }
+  html.green #map .country { stroke:#1f9e47; }
+  html.green #map .lake { stroke:#1f9e47; }
+  html.green #map .border { stroke:var(--line); }
+  html.green #map .dot:hover, html.green #map .dot:focus, html.green #map .dot.on { fill:#eafff0; }
+</style>
+<script>
+  // ?theme=green or ?theme=color in the address works too
+  (function () {
+    var t = (/[?&]theme=(green|color)/.exec(location.search) || [])[1];
+    try { if (t) localStorage.setItem("theme", t); else t = localStorage.getItem("theme"); } catch (e) {}
+    if (t === "green") document.documentElement.classList.add("green");
+  })();
+</script>
 </head>
 <body>
 <main>
@@ -108,14 +183,15 @@
     <button type="button" id="zoomReset">Reset</button>
   </div>
   <p class="key muted">
-    <span><svg viewBox="-9 -9 18 18"><path d="M0 -7l7 7l-7 7l-7 -7Z"/></svg>Church</span>
-    <span><svg viewBox="-9 -9 18 18"><path d="M-6 -6h12v12h-12Z"/></svg>School</span>
-    <span><svg viewBox="-9 -9 18 18"><path d="M0 -7l7 13h-14Z"/></svg>Convent</span>
-    <span><svg viewBox="-9 -9 18 18"><path d="M-2 -7h4v5h5v4h-5v5h-4v-5h-5v-4h5Z"/></svg>Seminary</span>
+    <span><svg class="k-church" viewBox="-9 -9 18 18"><path d="M0 -7l7 7l-7 7l-7 -7Z"/></svg>Church</span>
+    <span><svg class="k-school" viewBox="-9 -9 18 18"><path d="M-6 -6h12v12h-12Z"/></svg>School</span>
+    <span><svg class="k-convent" viewBox="-9 -9 18 18"><path d="M0 -7l7 13h-14Z"/></svg>Convent</span>
+    <span><svg class="k-seminary" viewBox="-9 -9 18 18"><path d="M-2 -7h4v5h5v4h-5v5h-4v-5h-5v-4h5Z"/></svg>Seminary</span>
   </p>
   <p id="mapNote" class="muted">Loading map...</p>
   <div id="results" aria-live="polite"></div>
   <div id="picked" aria-live="polite"></div>
+  <p><button type="button" id="theme">Green mode</button></p>
   <p class="links"><a href="#about">About this site</a> | <a href="#suggest">Suggest a listing or correction</a></p>
 </section>
 
@@ -395,7 +471,7 @@ function filterDots() {
     if (!c.dot) return;
     c.dot.style.display = list.indexOf(c) > -1 ? "" : "none";
     var type = ["seminary", "convent", "school", "church"].filter(function (x) { return t.indexOf(x) > -1 && typesOf(c).indexOf(x) > -1; })[0];
-    if (type) c.dot.setAttribute("d", SHAPES[type]);
+    if (type) { c.dot.setAttribute("d", SHAPES[type]); c.dot.setAttribute("data-type", type); }
   });
 }
 ["types", "groups"].forEach(function (id) {
@@ -642,7 +718,8 @@ drawMap();
 (function () {
   var svg = document.getElementById("scene"), NS = "http://www.w3.org/2000/svg";
   function path() { var p = document.createElementNS(NS, "path"); svg.appendChild(p); return p; }
-  var far = path(), near = path(), moving = path(), sight = 82;
+  var far = path(), sky = path(), hill = path(), near = path(), moving = path(), sight = 82, lights = "", woods = "";
+  sky.setAttribute("class", "sky"); hill.setAttribute("class", "hill"); moving.setAttribute("class", "sky");
   far.setAttribute("style", "opacity:.55");   // dimmer, so the foreground stands out
 
   // ---- Which season is it? ----
@@ -672,8 +749,10 @@ drawMap();
     if (after === 60) return "corpus";
     if (after === 68) return "heart";
     if (after >= -7 && after <= 7) return null;   // Holy Week and Easter week give way to nothing else
-    var fixed = { "2-2": "candlemas", "3-19": "joseph", "6-29": "apostles", "8-15": "assumption", "11-1": "saints", "12-8": "immaculate" }[m + "-" + d];
+    var fixed = { "2-2": "candlemas", "6-29": "apostles", "8-15": "assumption", "11-1": "saints", "12-8": "immaculate" }[m + "-" + d];
     if (fixed) return fixed;
+    // St. Joseph moves to Monday when March 19 is a Sunday
+    if (m === 3 && ((d === 19 && !sunday) || (d === 20 && date.getDay() === 1))) return "joseph";
     if (m === 10 && sunday && d >= 25) return "king";   // last Sunday of October
     if (m === 11 && ((d === 2 && !sunday) || (d === 3 && date.getDay() === 1))) return "souls";
     return null;
@@ -708,20 +787,24 @@ drawMap();
   }
   function sun(x, y) { return ring(x, y, 11) + rays(x, y, 15, 23, 12); }
   // ---- The distance: turns slowly, and repeats every 800 units ----
-  var peaks = [[0,82],[34,62],[52,72],[80,44],[112,82],[150,82],[178,66],[196,74],[214,58],[250,82],
-               [288,82],[312,66],[336,58],[356,57],[378,64],[408,82],[428,82],[448,60],[470,70],[492,50],[540,82],
-               [600,82],[628,68],[660,48],[676,60],[696,54],[730,82],[800,82]];
+  var peaks = [[0,82],[26,60],[38,68],[62,38],[84,64],[94,58],[116,82],[160,82],[188,56],[200,70],[222,44],[246,74],[254,68],[272,82],
+               [288,82],[312,66],[336,58],[356,57],[378,64],[408,82],[424,82],[452,52],[464,66],[494,34],[520,70],[530,64],[550,82],
+               [600,82],[622,60],[634,70],[662,40],[680,66],[694,54],[730,82],[800,82]];
+  // inner ridge lines that give the mountains their faceted, vector-screen shape
+  var ridges = [[[62,38],[70,62],[58,82]], [[188,56],[198,82]], [[222,44],[212,66],[228,82]], [[452,52],[444,82]],
+                [[494,34],[482,60],[502,82]], [[662,40],[670,64],[654,82]]];
   function chapelFar(x) { return "M" + x + " 82v-10l9 -7l9 7v10M" + (x + 18) + " 82v-19l5 -9l5 9v19" + cross(x + 23, 54, 10); }
   function distance(shift) {
     var d = "M0 " + sight + "H400", n;
+    lights = ""; woods = "";
     var calvary = now.name === "passion" || now.name === "lent" || now.name === "ordinary";
     for (n = -1; n <= 1; n++) {
       var o = n * 800 - shift;
       d += "M" + peaks.map(function (p) { return (p[0] + o) + " " + p[1]; }).join("L") +
-           "M" + (80 + o) + " 44L" + (90 + o) + " 82M" + (492 + o) + " 50L" + (500 + o) + " 82M" + (660 + o) + " 48L" + (650 + o) + " 82" +
+           ridges.map(function (r) { return "M" + r.map(function (p) { return (p[0] + o) + " " + p[1]; }).join("L"); }).join("") +
            chapelFar(122 + o) + chapelFar(562 + o) + chapelFar(748 + o);
-      if (calvary) d += cross(346 + o, 57.5, 34) + cross(322 + o, 62.5, 24) + cross(372 + o, 62, 24);
-      if (now.name !== "easter") d += daytime ? sun(240 + o, 30) :
+      if (calvary) woods += cross(346 + o, 57.5, 34) + cross(322 + o, 62.5, 24) + cross(372 + o, 62, 24);
+      if (now.name !== "easter") lights += daytime ? sun(240 + o, 30) :
         "M" + (232 + o) + " 16c14 4 14 22 0 28c24 2 26 -30 0 -28" + (now.name === "christmas" || now.name === "epiphany" ? "" : star(466 + o, 23, 8));
     }
     return d;
@@ -771,19 +854,10 @@ drawMap();
     slab([[x - t, foot], [x - t, bar + t], [x - a, bar + t], [x - a, bar - t], [x - t, bar - t], [x - t, foot - h], [x + t, foot - h],
           [x + t, bar - t], [x + a, bar - t], [x + a, bar + t], [x + t, bar + t], [x + t, foot]], t, z);
   }
-  // A robed figure
-  function person(x, foot, h, z, halo) {
-    var r = h * 0.12, head = foot - h + r;
-    cone(x, head + r, foot, z, h * 0.2, 6);
-    ball(x, head, z, r);
-    if (halo) circle(x, head, z + r, r * 1.8, 12);
-  }
-  function king(x, foot, h, z) {
-    var r = h * 0.12, y = foot - h, base = circle(x, y, z, r, 6, "flat");
-    person(x, foot, h, z);
-    base.forEach(function (p, i) { var q = base[(i + 1) % 6]; chain([p, [(p[0] + q[0]) / 2, y - r * 1.4, (p[2] + q[2]) / 2], q]); });
-    L([x, y + h * 0.4, z], [x - h * 0.3, y + h * 0.45, z - 6]);
-    box(x - h * 0.3 - 4, y + h * 0.5, z - 6, 4, 8, 4);
+  // A small crown, used instead of figures
+  function crown(x, y, z, r) {
+    var low = circle(x, y, z, r, 8, "flat"), tips = [];
+    low.forEach(function (p, i) { var q = low[(i + 1) % 8]; tips.push([(p[0] + q[0]) / 2, y - r * 1.3, (p[2] + q[2]) / 2]); L(p, tips[i]); L(tips[i], q); });
   }
   function cloud3(x, y, z) {
     slab([[x - 34, y], [x - 30, y - 8], [x - 22, y - 9], [x - 16, y - 15], [x - 6, y - 16], [x + 2, y - 11], [x + 11, y - 14], [x + 22, y - 9], [x + 30, y - 7], [x + 34, y]], 9, z);
@@ -810,10 +884,7 @@ drawMap();
     chain([[88, 118, -24], [196, 118, -24], [196, 118, 24], [88, 118, 24]], true);
     slab([[128, 105], [156, 105], [150, 113], [134, 113]], 7, -6);       // manger
     L([134, 113, -13], [130, 118, -13]); L([150, 113, -13], [154, 118, -13]);
-    ball(135, 101, -6, 3.5); circle(135, 101, 0, 7, 12);                 // the Child
-    person(113, 118, 32, -4, true);                                      // Our Lady, kneeling
-    person(172, 118, 42, 4, true);                                       // Saint Joseph
-    chain([[183, 118, 0], [183, 72, 0], [180, 68, 0], [176, 70, 0]]);
+    circle(142, 98, -6, 9, 16);                                          // a halo over the manger
   }
 
   // Each scene: the middle it turns around, and what to draw
@@ -824,8 +895,11 @@ drawMap();
       circle(200, 112, 0, 64, 28, "flat"); circle(200, 112, 0, 48, 28, "flat"); circle(200, 107, 0, 56, 28, "flat");
       [[152, 0], [200, -52], [248, 0], [200, 52]].forEach(function (c, i) { candle(c[0], 110, c[1], 38, i < now.week); });
     }],
-    christmas: [210, function () { stable(); king(242, 118, 38, -14); king(280, 120, 40, 8); king(318, 118, 37, -6); }],
-    epiphany: [180, function () { stable(); king(216, 122, 34, -30); king(246, 119, 40, -8); king(282, 118, 38, 10); }],
+    christmas: [142, stable],
+    epiphany: [180, function () {
+      stable();
+      [[228, -10], [262, 10], [296, -4]].forEach(function (p) { box(p[0], 118, p[1], 9, 13, 9); crown(p[0], 98, p[1], 9); });
+    }],
     lent: [200, function () {
       var i, a, inner = circle(200, 102, 0, 44, 18, "flat"), outer = circle(200, 108, 0, 54, 18, "flat"), top = circle(200, 96, 0, 50, 18, "flat");
       for (i = 0; i < 18; i++) {
@@ -861,15 +935,15 @@ drawMap();
       ball(200, 35, 0, 6); cross3(200, 29, 0, 22);
     }],
     ascension: [200, function () {
-      person(200, 62, 46, 0, true); L([193, 30, 0], [178, 20, -8]); L([207, 30, 0], [222, 20, -8]); cloud3(200, 76, 0);
-      [[112, -10], [142, 24], [258, 24], [290, -10]].forEach(function (p) { person(p[0], 122, 32, p[1]); });
+      cloud3(200, 92, 0); cross3(200, 70, 0, 50);
+      for (var i = 0; i < 9; i++) { var a = Math.PI * (1 + i / 8); L([200 + 34 * Math.cos(a), 46 + 34 * Math.sin(a), 0], [200 + 52 * Math.cos(a), 46 + 52 * Math.sin(a), 0]); }
     }],
     assumption: [200, function () {
-      person(200, 86, 50, 0, true); cloud3(184, 100, -14); cloud3(218, 106, 14);
-      [[146, 36, 10], [254, 36, -10], [158, 68, -30], [242, 68, 30], [200, 16, 0]].forEach(function (s) { star3(s[0], s[1], s[2], 6); });
+      crown(200, 62, 0, 20); cloud3(184, 96, -14); cloud3(218, 104, 14);
+      [[146, 36, 10], [254, 36, -10], [158, 68, -30], [242, 68, 30], [200, 16, 0]].forEach(function (p) { star3(p[0], p[1], p[2], 6); });
     }],
     immaculate: [200, function () {
-      person(200, 94, 52, 0, true);
+      crown(200, 56, 0, 14);
       for (var i = 0; i < 12; i++) star3(200 + 26 * Math.cos(i * Math.PI / 6), 48 + 26 * Math.sin(i * Math.PI / 6), 6, 3);
       slab([[164,94],[176,104],[188,109],[200,111],[212,109],[224,104],[236,94],[222,100],[200,103],[178,100]], 6);
       slab([[148,118],[170,109],[190,119],[210,109],[230,119],[248,111],[263,114],[255,121],[248,117],[230,124],[210,115],[190,124],[170,115]], 4);
@@ -896,7 +970,7 @@ drawMap();
       for (i = 0; i < 16; i++) { var a = i * Math.PI / 8; L([200 + 60 * Math.cos(a), 72 + 52 * Math.sin(a), 8], [200 + 72 * Math.cos(a), 72 + 62 * Math.sin(a), 8]); }
     }],
     saints: [200, function () {
-      for (var i = 0; i < 9; i++) person(64 + i * 34, i % 2 ? 112 : 122, i === 4 ? 46 : 36, i % 2 ? 26 : -10, true);
+      for (var i = 0; i < 9; i++) crown(72 + i * 32, i % 2 ? 74 : 100, i % 2 ? 26 : -10, i === 4 ? 14 : 11);
     }],
     souls: [200, function () {
       [120, 200, 280].forEach(function (x, i) {
@@ -914,7 +988,6 @@ drawMap();
       }
     }],
     joseph: [200, function () {
-      person(200, 122, 66, 0, true);
       L([236, 122, 0], [236, 52, 0]); star3(236, 44, 0, 9); L([236, 70, 0], [248, 61, -6]); L([236, 84, 0], [224, 75, 6]);
       slab([[128,70],[136,70],[136,108],[174,108],[174,118],[128,118]], 5, -6);
       slab([[262,114],[298,80],[302,84],[266,118]], 3, 6); slab([[288,76],[298,66],[316,86],[306,96]], 7, 6);
@@ -962,8 +1035,9 @@ drawMap();
   var spins = { advent: 1, lent: 1, king: 1 };
 
   function frame(t) {
-    far.setAttribute("d", distance((t * 6) % 800));
-    near.setAttribute("d", view3d(spins[now.name] ? t * 0.3 : (scene[2] || 0) + sway * Math.sin(t * 0.35)));
+    far.setAttribute("d", distance((t * 2.5) % 800));
+    sky.setAttribute("d", lights); hill.setAttribute("d", woods);
+    near.setAttribute("d", view3d(spins[now.name] ? t * 0.14 : (scene[2] || 0) + sway * 0.7 * Math.sin(t * 0.2)));
     var d = "";
     if (now.name === "christmas" || now.name === "epiphany") {   // the star of Bethlehem over the stable
       var glint = 1 + 0.18 * Math.sin(t * 2);
@@ -973,6 +1047,13 @@ drawMap();
     moving.setAttribute("d", d);
   }
   frame(8);
+  // the colour of the season or feast, as the vestments would be
+  var vestment = { advent: "violet", lent: "violet", passion: "violet", pentecost: "red", apostles: "red", ordinary: "green", souls: "black" }[now.name] || "white";
+  // violet from Septuagesima to Lent, and white on Trinity Sunday
+  var fromEaster = Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - easter(today.getFullYear())) / 864e5);
+  if (now.name === "ordinary" && fromEaster >= -63 && fromEaster < -46) vestment = "violet";
+  if (now.name === "ordinary" && fromEaster === 56) vestment = "white";
+  document.body.classList.add("v-" + vestment, daytime ? "day" : "night");
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var visible = true, last = 0;
   if (window.IntersectionObserver) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }).observe(svg);
@@ -981,6 +1062,18 @@ drawMap();
     requestAnimationFrame(tick);
   })(0);
 })();
+</script>
+<script>
+  (function () {
+    var b = document.getElementById("theme"), root = document.documentElement;
+    function label() { b.textContent = root.classList.contains("green") ? "Color mode" : "Green mode"; }
+    b.addEventListener("click", function () {
+      var t = root.classList.toggle("green") ? "green" : "color";
+      try { localStorage.setItem("theme", t); } catch (e) {}
+      label();
+    });
+    label();
+  })();
 </script>
 </body>
 </html>
