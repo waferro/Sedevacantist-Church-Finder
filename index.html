@@ -1388,7 +1388,7 @@ drawMap();
   // Two pictures sit under the markers. The back one holds the whole world and is drawn once,
   // so there is never a blank edge. The front one is a sharp copy of what you are looking at,
   // redrawn only when the map stops. While you drag, both are just slid: nothing is redrawn.
-  var done = null, timer = 0, EDGE = 0.25, backFor = 0;
+  var done = null, timer = 0, EDGE = 0.4, backFor = 0, stale = false;
   function view() { return svg.getAttribute("viewBox").split(" ").map(Number); }
   function draw(c, k, x, y, x2, y2, line) {
     c.setTransform(k, 0, 0, k, -x * k, -y * k);
@@ -1403,12 +1403,14 @@ drawMap();
       });
     });
   }
-  function ratio() { return Math.min(1.5, window.devicePixelRatio || 1); }
+  // Phones have small maps and very fine screens: draw them sharper, and further past the edges
+  function small() { return svg.clientWidth < 700; }
+  function ratio() { return Math.min(small() ? 2.5 : 1.5, window.devicePixelRatio || 1); }
   function paintBack() {
     var w = svg.clientWidth, d = ratio();
     if (!layers || !w) return;
     backFor = w;
-    back.width = Math.round(Math.min(w < 700 ? 2048 : 3600, w * d * 975 / 270));
+    back.width = Math.round(Math.min(small() ? 3072 : 3600, w * d * 975 / 270));
     back.height = Math.round(back.width * 652 / 975);
     back.style.width = back.width / d + "px"; back.style.height = back.height / d + "px";
     draw(bctx, back.width / 975, 0, 0, 975, 652, d);
@@ -1416,13 +1418,17 @@ drawMap();
   function slide() {
     var v = view(), k = svg.clientWidth / v[2];
     back.style.transform = "translate(" + (-v[0] * k) + "px," + (-v[1] * k) + "px) scale(" + (975 * k / (back.width / ratio())) + ")";
-    if (done) cv.style.transform = "translate(" + (done.x - v[0]) * k + "px," + (done.y - v[1]) * k + "px) scale(" + (done.w / v[2]) + ")";
+    if (!done) return;
+    var r = window.devicePixelRatio || 1, snap = function (n) { return Math.round(n * r) / r; };   // whole screen pixels stay crisp
+    cv.style.transform = "translate(" + snap((done.x - v[0]) * k) + "px," + snap((done.y - v[1]) * k) + "px) scale(" + (done.w / v[2]) + ")";
   }
   function paint() {
     clearTimeout(timer);
     if (!layers) return;
     var v = view(), w = svg.clientWidth, h = svg.clientHeight, d = ratio();
     if (!w) return;
+    EDGE = small() ? 0.75 : 0.4;
+    stale = false;
     var cw = w * (1 + 2 * EDGE), ch = h * (1 + 2 * EDGE);
     if (cv.width !== Math.round(cw * d) || cv.height !== Math.round(ch * d)) {
       cv.width = Math.round(cw * d); cv.height = Math.round(ch * d); cv.style.width = cw + "px"; cv.style.height = ch + "px";
@@ -1437,10 +1443,15 @@ drawMap();
   function follow() {
     if (!done) return refresh();
     slide();
+    stale = true;
     clearTimeout(timer);
     timer = setTimeout(paint, 180);
   }
   function refresh() { paintBack(); paint(); }
+  // sharpen as soon as the finger or mouse lets go
+  ["pointerup", "pointercancel"].forEach(function (type) {
+    window.addEventListener(type, function () { if (stale) requestAnimationFrame(paint); });
+  });
   new MutationObserver(follow).observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
   new MutationObserver(function () { if (!layers && svg.querySelector("path.dot")) { collect(); refresh(); } }).observe(document.getElementById("mapNote"), { childList: true, characterData: true, subtree: true });
   new MutationObserver(function () { if (layers) { colours(); refresh(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
