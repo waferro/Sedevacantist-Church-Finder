@@ -50,7 +50,7 @@
   #map .dot { fill:#000; stroke:var(--g); stroke-width:2; cursor:pointer; }
   #map, #map .dot { -webkit-tap-highlight-color:transparent; }
   #map .dot:focus { outline:none; }   /* the marker itself lights up instead of showing a box */
-  #map .dot.on { animation:blink 1s steps(1) infinite; }
+  #map .dot.on { animation:blink .34s steps(1) infinite; }
   @keyframes blink { 50% { opacity:.15; } }
   @media (prefers-reduced-motion: reduce) { #map .dot.on { animation:none; } }
   #map .range { stroke:var(--g); stroke-width:1.5; stroke-dasharray:6 5; vector-effect:non-scaling-stroke; pointer-events:none; }
@@ -207,8 +207,8 @@
     <span><svg class="k-seminary" viewBox="-9 -9 18 18"><path d="M-2 -7h4v5h5v4h-5v5h-4v-5h-5v-4h5Z"/></svg>Seminary</span>
   </p>
   <p id="mapNote" class="muted">Loading map...</p>
-  <div id="results" aria-live="polite"></div>
   <div id="picked" aria-live="polite"></div>
+  <div id="results" aria-live="polite"></div>
   <p><button type="button" id="theme">Green mode</button> <button type="button" id="mute">Sound: on</button></p>
   <p class="links"><a href="#about">About this site</a> | <a href="#suggest">Suggest a listing or correction</a></p>
 </section>
@@ -230,16 +230,18 @@
 <section id="suggest" hidden>
   <h1>Suggest a listing</h1>
   <p>Know a location we're missing, or see something out of date? Tell us below.</p>
-  <form id="suggestForm" action="https://formsubmit.co/155300a2f3c0966fe42f60e68984846b" method="POST" target="_blank">
-    <input type="hidden" name="_subject" value="Listing suggestion">
-    <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+  <form id="suggestForm" action="https://api.web3forms.com/submit" method="POST">
+    <input type="hidden" name="access_key" value="5e3de2bc-cfc0-4cbc-93cf-d9daa4e2293c">
+    <input type="hidden" name="subject" value="Listing suggestion">
+    <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
     <input name="Location" aria-label="Name of the location" placeholder="Name of the location" required>
     <input name="Address" aria-label="Address" placeholder="Address" required>
     <textarea name="Details" aria-label="Details" rows="4" placeholder="Mass times, phone, website, clergy, or what needs fixing"></textarea>
     <input name="Confirm with" aria-label="Where we can confirm this" placeholder="Where can we confirm this? (link or contact)" required>
     <button>Send suggestion</button>
   </form>
-  <p class="muted">Sending opens FormSubmit, the service that delivers your message, in a new tab. Please don't include anything private.</p>
+  <p id="suggestStatus" role="status"></p>
+  <p class="muted">Your message is delivered by Web3Forms. Please don't include anything private.</p>
   <p><a href="#">Back to the map</a></p>
 </section>
 
@@ -679,6 +681,8 @@ function drawMap() {
           var card = churchCard(el("picked"), c, "Selected on map", true);
           add(card, "p", lastHere ? distanceText(c)
                                   : "To see a line from where you are, enter a ZIP code or tap Use my location.", "muted");
+          // bring the details into view, moving the page no further than needed
+          card.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
         dot.addEventListener("click", pick);
         dot.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
@@ -1142,19 +1146,21 @@ drawMap();
     var root = document.documentElement, mute = document.getElementById("mute"), ctx, muted = false;
     try { muted = localStorage.getItem("muted") === "1"; } catch (e) {}
     function label() { mute.textContent = muted ? "Sound: off" : "Sound: on"; }
-    function tone(from, to, length, delay) {
+    // Plays a run of flat square-wave beeps, one after another, like an early home computer
+    function beeps(notes, step) {
       var Audio = window.AudioContext || window.webkitAudioContext;
       if (muted || !Audio || !root.classList.contains("green")) return;
       ctx = ctx || new Audio();
       if (ctx.state === "suspended") ctx.resume();
-      var t = ctx.currentTime + (delay || 0), o = ctx.createOscillator(), g = ctx.createGain();
+      var t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
       o.type = "square";
-      o.frequency.setValueAtTime(from, t);
-      o.frequency.exponentialRampToValueAtTime(to, t + length);
-      g.gain.setValueAtTime(0.04, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + length);
+      notes.forEach(function (hz, i) {
+        o.frequency.setValueAtTime(hz || 440, t + i * step);
+        g.gain.setValueAtTime(hz ? 0.035 : 0, t + i * step);      // a 0 is a short silence
+      });
+      g.gain.setValueAtTime(0, t + notes.length * step);
       o.connect(g); g.connect(ctx.destination);
-      o.start(t); o.stop(t + length);
+      o.start(t); o.stop(t + notes.length * step + 0.02);
     }
     mute.addEventListener("click", function () {
       muted = !muted;
@@ -1164,17 +1170,41 @@ drawMap();
     document.addEventListener("click", function (e) {
       var hit = e.target.closest ? e.target.closest("button, a, .dot, fieldset input") : null;
       if (!hit) return;
-      if (hit.classList.contains("dot")) tone(500, 1000, 0.09);   // picking a marker: a rising blip
-      else tone(320, 160, 0.05);                                  // everything else: a short click
+      if (hit.classList.contains("dot")) beeps([660, 990, 1320, 1980], 0.03);   // picking a marker: a quick climbing chirp
+      else beeps([880], 0.035);                                              // everything else: a key beep
     });
     // two notes when search results appear
     var results = document.getElementById("results"), had = false;
     new MutationObserver(function () {
       var has = !!results.querySelector(".card");
-      if (has && !had) { tone(660, 660, 0.09); tone(990, 990, 0.16, 0.1); }
+      if (has && !had) beeps([1047, 0, 1047, 0, 1568, 1319, 2093, 2093], 0.055);   // "found it"
       had = has;
     }).observe(results, { childList: true, subtree: true });
     label();
+  })();
+</script>
+<script>
+  // Send suggestions without leaving the page. What was typed is kept unless it goes through.
+  (function () {
+    var form = document.getElementById("suggestForm"), status = document.getElementById("suggestStatus");
+    form.addEventListener("submit", function (e) {
+      if (!window.fetch) return;                       // very old browsers send the plain form instead
+      e.preventDefault();
+      var button = form.querySelector("button");
+      button.disabled = true;
+      status.textContent = "Sending\u2026";
+      var stop = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function () { if (stop) stop.abort(); }, 20000);
+      fetch(form.action, { method: "POST", headers: { Accept: "application/json" }, body: new FormData(form), signal: stop ? stop.signal : undefined })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data.success) throw new Error("not sent");
+          form.reset();
+          status.textContent = "Sent. Thank you for helping keep the list accurate.";
+        })
+        .catch(function () { status.textContent = "That didn't go through. What you typed is still here, so please try again in a minute."; })
+        .then(function () { clearTimeout(timer); button.disabled = false; });
+    });
   })();
 </script>
 </body>
