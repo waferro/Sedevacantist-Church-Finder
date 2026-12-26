@@ -230,16 +230,18 @@
 <section id="suggest" hidden>
   <h1>Suggest a listing</h1>
   <p>Know a location we're missing, or see something out of date? Tell us below.</p>
-  <form id="suggestForm" action="https://formsubmit.co/155300a2f3c0966fe42f60e68984846b" method="POST" target="_blank">
-    <input type="hidden" name="_subject" value="Listing suggestion">
-    <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+  <form id="suggestForm" action="https://api.web3forms.com/submit" method="POST">
+    <input type="hidden" name="access_key" value="5e3de2bc-cfc0-4cbc-93cf-d9daa4e2293c">
+    <input type="hidden" name="subject" value="Listing suggestion">
+    <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
     <input name="Location" aria-label="Name of the location" placeholder="Name of the location" required>
     <input name="Address" aria-label="Address" placeholder="Address" required>
     <textarea name="Details" aria-label="Details" rows="4" placeholder="Mass times, phone, website, clergy, or what needs fixing"></textarea>
     <input name="Confirm with" aria-label="Where we can confirm this" placeholder="Where can we confirm this? (link or contact)" required>
     <button>Send suggestion</button>
   </form>
-  <p class="muted">Sending opens FormSubmit, the service that delivers your message, in a new tab. Please don't include anything private.</p>
+  <p id="suggestStatus" role="status"></p>
+  <p class="muted">Your message is delivered by Web3Forms. Please don't include anything private.</p>
   <p><a href="#">Back to the map</a></p>
 </section>
 
@@ -1175,6 +1177,30 @@ drawMap();
       had = has;
     }).observe(results, { childList: true, subtree: true });
     label();
+  })();
+</script>
+<script>
+  // Send suggestions without leaving the page. What was typed is kept unless it goes through.
+  (function () {
+    var form = document.getElementById("suggestForm"), status = document.getElementById("suggestStatus");
+    form.addEventListener("submit", function (e) {
+      if (!window.fetch) return;                       // very old browsers send the plain form instead
+      e.preventDefault();
+      var button = form.querySelector("button");
+      button.disabled = true;
+      status.textContent = "Sending\u2026";
+      var stop = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function () { if (stop) stop.abort(); }, 20000);
+      fetch(form.action, { method: "POST", headers: { Accept: "application/json" }, body: new FormData(form), signal: stop ? stop.signal : undefined })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data.success) throw new Error("not sent");
+          form.reset();
+          status.textContent = "Sent. Thank you for helping keep the list accurate.";
+        })
+        .catch(function () { status.textContent = "That didn't go through. What you typed is still here, so please try again in a minute."; })
+        .then(function () { clearTimeout(timer); button.disabled = false; });
+    });
   })();
 </script>
 </body>
