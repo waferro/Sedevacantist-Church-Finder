@@ -172,6 +172,7 @@
 <section id="finder">
   <div class="scene"><svg id="scene" viewBox="0 0 400 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
   <h1 class="vector" aria-label="Sede Seek"><svg viewBox="-.5 -.5 53 7" aria-hidden="true"><path transform="translate(0 0)" d="M4 0H0V3H4V6H0"/><path transform="translate(6 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(12 0)" d="M0 0H2.5L4 1.5V4.5L2.5 6H0Z"/><path transform="translate(18 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(30 0)" d="M4 0H0V3H4V6H0"/><path transform="translate(36 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(42 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(48 0)" d="M0 0V6M4 0L0 3L4 6"/></svg></h1>
+  <div id="calendar"></div><script src="calendar.js"></script>
   <p class="muted">Find sedevacantist chapels, schools, convents and seminaries around the world.</p>
   <fieldset id="types" aria-label="Show these places">
     <label><input type="checkbox" value="church" checked>Churches and chapels</label>
@@ -211,6 +212,8 @@
   <p><button type="button" id="theme">Green mode</button> <button type="button" id="mute">Sound: on</button></p>
   <p class="links"><a href="#about">About this site</a> | <a href="#suggest">Suggest a listing or correction</a></p>
 </section>
+
+<section id="cal" hidden></section>
 
 <section id="about" hidden>
   <h1>About</h1>
@@ -721,8 +724,8 @@ el("refine").addEventListener("click", function () {
 
 function route() {
   var page = location.hash.slice(1);
-  if (["about", "suggest", "admin"].indexOf(page) < 0) page = "finder";
-  ["finder", "about", "suggest", "admin"].forEach(function (id) { el(id).hidden = id !== page; });
+  if (["cal", "about", "suggest", "admin"].indexOf(page) < 0) page = "finder";
+  ["finder", "cal", "about", "suggest", "admin"].forEach(function (id) { el(id).hidden = id !== page; });
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
