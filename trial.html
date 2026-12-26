@@ -165,14 +165,23 @@
   html:not(.green) #scene path.ink-white { stroke:#ffffff; }
   html.green #scene path[class^=ink-] { stroke:#33ff66; }
 </style>
+<style>
+  /* My chapel, sharing and corrections */
+  .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center; }
+  .acts button { width:auto; margin:0; font-size:.8rem; padding:8px 12px; letter-spacing:.03em; }
+  .acts a { margin-right:14px; }
+  .home { margin:0 0 14px; }
+</style>
 </head>
 <body>
+
 <main>
 
 <section id="finder">
   <div class="scene"><svg id="scene" viewBox="0 0 400 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
   <h1 class="vector" aria-label="Sede Seek"><svg viewBox="-.5 -.5 53 7" aria-hidden="true"><path transform="translate(0 0)" d="M4 0H0V3H4V6H0"/><path transform="translate(6 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(12 0)" d="M0 0H2.5L4 1.5V4.5L2.5 6H0Z"/><path transform="translate(18 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(30 0)" d="M4 0H0V3H4V6H0"/><path transform="translate(36 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(42 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(48 0)" d="M0 0V6M4 0L0 3L4 6"/></svg></h1>
-  <div id="calendar"></div><script src="calendar.js"></script>
+  <div id="calendar" data-coming></div><script src="calendar.js"></script>
+  <div id="home"></div>
   <p class="muted">Find sedevacantist chapels, schools, convents and seminaries around the world.</p>
   <fieldset id="types" aria-label="Show these places">
     <label><input type="checkbox" value="church" checked>Churches and chapels</label>
@@ -222,6 +231,7 @@
   <p><strong>Please call before you visit.</strong> Mass times and locations change, and some places meet only once a month.</p>
   <p>Group labels and filters are provided to help you choose according to your own judgment about particular clergy and lines of orders.</p>
   <p>When you search, your location is sent to outside services (the US Census Bureau, Zippopotam.us, OpenStreetMap and OSRM) to find places and distances.</p>
+  <p>If you star a chapel, or change the colors, sound or calendar, that choice is saved on your device only. Tap the star again to remove your chapel.</p>
   <p class="muted">Address search by OpenStreetMap Nominatim. Driving distances by OSRM. Road data &copy; OpenStreetMap contributors.</p>
   <p><strong>Add it to your home screen</strong> to open it like an app. iPhone or iPad: open this site in Safari, tap Share, then Add to Home Screen. Android: open the browser menu, then tap Add to Home screen or Install app.</p>
   <p><a href="#">Back to the map</a></p>
@@ -377,8 +387,76 @@ function churchCard(box, c, label, best) {
   }
   if (/^https?:\/\//i.test(c.website || "")) link(card, "Visit website", c.website);
   if (/^https?:\/\//i.test(c.source || "")) link(card, "Where this information came from", c.source);
+  var acts = add(card, "div", "", "acts");
+  var star = add(acts, "button", "");
+  star.type = "button"; star.className = "star"; star.setAttribute("data-key", keyOf(c));
+  star.addEventListener("click", function () { setHome(homeKey() === keyOf(c) ? "" : keyOf(c)); });
+  label_star(star);
+  var share = add(acts, "button", "Share");
+  share.type = "button";
+  share.addEventListener("click", function () { shareChurch(c, share); });
+  var fix = add(acts, "button", "Fix this listing");
+  fix.type = "button";
+  fix.addEventListener("click", function () { fixListing(c); });
   return card;
 }
+
+// ---------- My chapel, sharing and corrections ----------
+var chosen = "";
+try { chosen = localStorage.getItem("home") || ""; } catch (e) {}
+function keyOf(c) { return c.name + "|" + c.address; }
+function homeKey() { return chosen; }
+function label_star(b) {
+  var mine = b.getAttribute("data-key") === chosen;
+  b.textContent = mine ? "\u2605 My chapel" : "\u2606 Set as my chapel";
+  b.setAttribute("aria-pressed", String(mine));
+}
+function setHome(key) {
+  chosen = key;
+  try { if (key) localStorage.setItem("home", key); else localStorage.removeItem("home"); } catch (e) {}
+  Array.prototype.forEach.call(document.querySelectorAll("button.star"), label_star);
+  drawHome();
+}
+// A short card at the top of the page for the chapel someone starred
+function drawHome() {
+  var box = el("home");
+  box.textContent = "";
+  var c = CHURCHES.filter(function (x) { return keyOf(x) === chosen; })[0];
+  if (!c) return;
+  var card = add(box, "div", "", "card home");
+  add(card, "p", "\u2605 My chapel", "muted");
+  add(card, "strong", c.name);
+  add(card, "p", c.address);
+  if (c.mass) add(card, "p", "Mass: " + c.mass);
+  var quick = add(card, "p", "", "acts");
+  if (c.phone) add(quick, "a", "Call " + c.phone).href = "tel:" + dial(c);
+  var place = encodeURIComponent(c.address);
+  add(quick, "a", "Directions").href = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? "https://maps.apple.com/?daddr=" + place
+    : "https://www.google.com/maps/dir/?api=1&destination=" + place;
+  if (/^https?:\/\//i.test(c.website || "")) add(quick, "a", "Website").href = c.website;
+  var acts = add(card, "div", "", "acts");
+  function button(text, act, cls) { var b = add(acts, "button", text); b.type = "button"; if (cls) b.className = cls; b.addEventListener("click", function () { act(b); }); return b; }
+  var star = button("", function () { setHome(""); }, "star");
+  star.setAttribute("data-key", keyOf(c));
+  label_star(star);
+  button("Share", function (b) { shareChurch(c, b); });
+  button("Fix this listing", function () { fixListing(c); });
+}
+function shareChurch(c, button) {
+  var text = [c.name, c.address, c.phone, c.website, "Found on sedevacantistmap.com"].filter(Boolean).join("\n");
+  if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
+  var say = function (t) { button.textContent = t; setTimeout(function () { button.textContent = "Share"; }, 2500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { say("Copied"); }, function () { say("Couldn't copy"); });
+  else say("Couldn't copy");
+}
+function fixListing(c) {
+  var form = el("suggestForm");
+  form.elements["Location"].value = c.name;
+  form.elements["Address"].value = c.address;
+  location.hash = "suggest";
+  window.scrollTo(0, 0);
+}
+drawHome();
 
 // ---------- Search ----------
 var lastHere = null, latest = 0, mapApi = null, picked = null;
@@ -1150,18 +1228,33 @@ drawMap();
     function beeps(notes, step) {
       var Audio = window.AudioContext || window.webkitAudioContext;
       if (muted || !Audio || !root.classList.contains("green")) return;
+      // Phones can leave sound "interrupted" after a call or an app switch: start over if so
+      if (ctx && (ctx.state === "closed" || ctx.state === "interrupted")) drop();
       ctx = ctx || new Audio();
-      if (ctx.state === "suspended") ctx.resume();
-      var t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "square";
-      notes.forEach(function (hz, i) {
-        o.frequency.setValueAtTime(hz || 440, t + i * step);
-        g.gain.setValueAtTime(hz ? 0.035 : 0, t + i * step);      // a 0 is a short silence
-      });
-      g.gain.setValueAtTime(0, t + notes.length * step);
-      o.connect(g); g.connect(ctx.destination);
-      o.start(t); o.stop(t + notes.length * step + 0.02);
+      var mine = ctx;
+      function play() {
+        var t = mine.currentTime + 0.05, o = mine.createOscillator(), g = mine.createGain();   // a short head start, so the first note isn't lost
+        o.type = "square";
+        g.gain.setValueAtTime(0, mine.currentTime);
+        notes.forEach(function (hz, i) {
+          o.frequency.setValueAtTime(hz || 440, t + i * step);
+          g.gain.setValueAtTime(hz ? 0.035 : 0, t + i * step);      // a 0 is a short silence
+        });
+        g.gain.setValueAtTime(0, t + notes.length * step);
+        o.connect(g); g.connect(mine.destination);
+        o.start(t); o.stop(t + notes.length * step + 0.02);
+      }
+      // Wait until the sound system is awake before playing
+      if (mine.state === "running") play();
+      else mine.resume().then(play, drop);
     }
+    function drop() {
+      if (ctx && ctx.state !== "closed") ctx.close();
+      ctx = null;
+    }
+    // Leaving the page or app can silently break sound, so build it fresh on the next tap
+    document.addEventListener("visibilitychange", function () { if (document.hidden) drop(); });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) drop(); });
     mute.addEventListener("click", function () {
       muted = !muted;
       try { localStorage.setItem("muted", muted ? "1" : "0"); } catch (e) {}

@@ -969,6 +969,10 @@ css.textContent = [
   "#cal .card { margin-top:12px; } #cal .cal-cols .card { margin-top:0; }",
   "#cal details { margin-top:14px; font-size:.9rem; } #cal details ul { padding-left:1.2em; } #cal details li { margin:5px 0; }",
   "#calendar { margin:0 0 14px; }",
+  ".cal-coming { margin-top:8px; }",
+  "#calendar button.cal-soon { display:grid; grid-template-columns:6.2em minmax(0,1fr); gap:8px; align-items:baseline; width:100%; margin:0; padding:7px 0; text-align:left; text-transform:none; letter-spacing:normal; font-weight:normal; font-size:.9rem; color:var(--text); background:transparent; border:0; border-bottom:1px solid var(--line); clip-path:none; }",
+  "#calendar button.cal-soon:hover { background:transparent; color:var(--g); }",
+  ".cal-what { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }",
   "#calendar button, #calendar input { margin:0; min-width:0; }",
   "#calendar .cal-strip { display:flex; align-items:stretch; gap:12px; width:100%; padding:10px 12px; text-align:left; text-transform:none; letter-spacing:normal; font-weight:normal; color:var(--text); clip-path:none; background:transparent; border:1px solid var(--line); }",
   "#calendar .cal-strip:hover { background:transparent; color:var(--text); border-color:var(--gold); }",
@@ -1092,6 +1096,7 @@ function start() {
   if (!box) return;
   var now = today(), shown = now, built = null;
   var strip = make(box, "button", "cal-strip"); strip.type = "button";
+  var coming = make(box, "div", "cal-coming");
   make(box, "p", "cal-priest", "Confirm fasting days with your priest.");
   strip.addEventListener("click", function () { shown = now; location.hash = "cal"; });
 
@@ -1108,6 +1113,39 @@ function start() {
     var f = a.short === b.short ? a.short : a.short + " (1955), " + b.short + " (pre-1955)";
     make(main, "span", "cal-small", c + ". " + f.charAt(0).toUpperCase() + f.slice(1) + ".");
     make(strip, "span", "cal-more", "Open");
+  }
+
+  // ---------- What's coming up ----------
+  // Holy days of obligation in the United States, apart from Sundays
+  function obliged(n) {
+    var p = parts(n), md = p.m * 100 + p.d;
+    return !!({ 101: 1, 815: 1, 1101: 1, 1208: 1, 1225: 1 }[md] || n - easter(p.y) === 39);
+  }
+  function short(n) { var p = parts(n); return MONTHS[p.m - 1].slice(0, 3) + " " + p.d; }
+  function next(test) { for (var n = now + 1; n < now + 400; n++) if (test(n)) return n; return null; }
+  function drawComing() {
+    coming.textContent = "";
+    if (!box.hasAttribute("data-coming")) return;        // only on pages that ask for the list
+    // One line each: what, when, and the feast. Tapping opens that day.
+    function row(label, n, v, dot, tag) {
+      var b = make(coming, "button", "cal-soon"); b.type = "button";
+      b.setAttribute("aria-label", label + ", " + longDate(n) + ": " + v.feast + (dot ? ", " + v.color[1] : "") + (tag ? ", " + tag : ""));
+      make(b, "span", "cal-small", label);
+      var line = make(b, "span", "cal-what");
+      if (dot) make(line, "i", "cal-dot cal-" + v.color[0]);
+      line.appendChild(document.createTextNode(short(n) + " \u00b7 " + (tag ? tag + ": " : "") + v.feast.replace(/ \(.*\)$/, "")));
+      b.addEventListener("click", function () { shown = n; location.hash = "cal"; });
+    }
+    function both(label, a, b, dot) {
+      var x = sheet(a, false), y = sheet(b, true);
+      if (a === b && x.feast === y.feast && (!dot || x.color[0] === y.color[0])) row(label, a, x, dot);
+      else { row(label, a, x, dot, "1955"); row(label, b, y, dot, "Pre-1955"); }
+    }
+    var sunday = now + 7 - dow(now);
+    both("Sunday", sunday, sunday, true);
+    both("Next fast", next(function (n) { return day(n, false).fast.fast; }), next(function (n) { return day(n, true).fast.fast; }));
+    var holy = next(obliged);
+    row("Holy day", holy, sheet(holy, false));
   }
 
   // ---------- The full calendar page ----------
@@ -1145,7 +1183,7 @@ function start() {
     function button(text, label, act) { var b = make(nav, "button", "", text); b.type = "button"; b.setAttribute("aria-label", label); b.addEventListener("click", act); return b; }
     function month(step) { var p = parts(shown), m = p.m - 1 + step, y = p.y + Math.floor(m / 12); m = ((m % 12) + 12) % 12 + 1; go(num(y, m, 1)); }
     button("\u2039", "Previous month", function () { month(-1); });
-    button("Today", "Go to today", function () { now = today(); drawStrip(); go(now); }).className = "cal-today";
+    button("Today", "Go to today", function () { now = today(); drawStrip(); drawComing(); go(now); }).className = "cal-today";
     button("\u203a", "Next month", function () { month(1); });
     ui.pick = make(nav, "input"); ui.pick.type = "date"; ui.pick.min = "1583-01-01"; ui.pick.max = "9999-12-31"; ui.pick.setAttribute("aria-label", "Go to a date");
     ui.pick.addEventListener("change", function () { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(ui.pick.value); if (m && +m[1] >= 1583) go(num(+m[1], +m[2], +m[3])); });
@@ -1212,9 +1250,10 @@ function start() {
   // If the page stays open past midnight, move on to the new day
   document.addEventListener("visibilitychange", function () {
     var t = today(); if (document.hidden || t === now) return;
-    var follow = shown === now; now = t; drawStrip(); if (follow) shown = now; if (built) go(shown);
+    var follow = shown === now; now = t; drawStrip(); drawComing(); if (follow) shown = now; if (built) go(shown);
   });
   drawStrip();
+  drawComing();
 }
 start();
 
