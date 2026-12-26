@@ -196,8 +196,11 @@
     #searchForm { display:grid; grid-template-columns:1fr 1fr; gap:0 6px; }
     #searchForm #query { grid-column:1 / -1; }
     #searchForm button { letter-spacing:.04em; font-size:.8rem; }
-    /* the map keeps its shape and takes as much of the window as it can */
-    #map { margin:0 auto; width:min(100%, calc((100vh - 150px) * 1.495)); }
+    /* the map keeps its shape and takes as much of the window as it can, without overflowing */
+    .mapbox { margin:0 auto; width:min(100%, calc((100vh - 235px) * 1.495)); }
+    #map { margin:0; }
+    .c-map .mapbox { margin-top:0; }
+    .c-head, .c-map, .c-results { scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
     #zoom button { padding:6px; margin-top:6px; }
     /* calendar: month on the left, the day you pick on the right */
     section#cal:not([hidden]) { position:relative; max-width:1200px; padding-right:420px; }
@@ -1348,6 +1351,74 @@ drawMap();
         .then(function () { clearTimeout(timer); button.disabled = false; });
     });
   })();
+</script>
+<style>
+  /* the outlines are painted on a canvas under the markers, which is much quicker to move */
+  .mapbox { position:relative; overflow:hidden; margin-top:20px; }
+  .mapbox #map { margin:0; }
+  .mapbox canvas { position:absolute; left:1px; top:1px; transform-origin:0 0; pointer-events:none; }
+  #map.oncanvas { position:relative; background-color:transparent; }
+  #map.oncanvas .country, #map.oncanvas .border, #map.oncanvas .lake { display:none; }
+  .mapbox.on { background:var(--sea); }
+</style>
+<script>
+(function () {
+  var svg = document.getElementById("map"), box = document.createElement("div"), cv = document.createElement("canvas"), ctx = cv.getContext("2d"), layers = null;
+  box.className = "mapbox"; svg.parentNode.insertBefore(box, svg); box.appendChild(cv); box.appendChild(svg);
+  if (!window.Path2D || !ctx) return;
+  function collect() {
+    layers = ["country", "border", "lake"].map(function (name) {
+      var all = [].slice.call(svg.querySelectorAll("path." + name));
+      return { name: name, sample: all[0], parts: all.map(function (p) { return { path: new Path2D(p.getAttribute("d")), box: p.getBBox() }; }) };
+    });
+    colours();
+    box.classList.add("on"); svg.classList.add("oncanvas");
+  }
+  function colours() {
+    layers.forEach(function (l) { if (!l.sample) return; var c = getComputedStyle(l.sample); l.stroke = c.stroke; l.fill = c.fill; });
+  }
+  // The canvas is drawn a little larger than the map. While the map moves, that picture is
+  // only slid and stretched (very cheap); it is redrawn sharp when the movement pauses.
+  var done = null, timer = 0, EDGE = 0.25;
+  function view() { return svg.getAttribute("viewBox").split(" ").map(Number); }
+  function paint() {
+    clearTimeout(timer);
+    if (!layers) return;
+    var v = view(), w = svg.clientWidth, h = svg.clientHeight, d = window.devicePixelRatio || 1;
+    if (!w) return;
+    var cw = w * (1 + 2 * EDGE), ch = h * (1 + 2 * EDGE);
+    if (cv.width !== Math.round(cw * d) || cv.height !== Math.round(ch * d)) {
+      cv.width = Math.round(cw * d); cv.height = Math.round(ch * d); cv.style.width = cw + "px"; cv.style.height = ch + "px";
+    }
+    var k = w * d / v[2], x = v[0] - v[2] * EDGE, y = v[1] - v[3] * EDGE, x2 = x + v[2] * (1 + 2 * EDGE), y2 = y + v[3] * (1 + 2 * EDGE);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(k, 0, 0, k, -x * k, -y * k);
+    ctx.lineWidth = d / k;
+    layers.forEach(function (l) {
+      ctx.strokeStyle = l.stroke; ctx.fillStyle = l.fill;
+      l.parts.forEach(function (q) {
+        var b = q.box;
+        if (b.x > x2 || b.x + b.width < x || b.y > y2 || b.y + b.height < y) return;   // off screen
+        if (l.name === "lake") ctx.fill(q.path);
+        ctx.stroke(q.path);
+      });
+    });
+    done = { x: x, y: y, w: v[2], at: Date.now() };
+    cv.style.transform = "translate(" + (-w * EDGE) + "px," + (-h * EDGE) + "px)";
+  }
+  function follow() {
+    if (!done) return paint();
+    var v = view(), w = svg.clientWidth, k = w / v[2], s = done.w / v[2];
+    cv.style.transform = "translate(" + (done.x - v[0]) * k + "px," + (done.y - v[1]) * k + "px) scale(" + s + ")";
+    clearTimeout(timer);
+    timer = setTimeout(paint, 140);
+    if ((s > 2.5 || s < 0.7) && Date.now() - done.at > 300) paint();
+  }
+  new MutationObserver(follow).observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
+  new MutationObserver(function () { if (!layers && svg.querySelector("path.dot")) { collect(); paint(); } }).observe(document.getElementById("mapNote"), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(function () { if (layers) { colours(); paint(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  if (window.ResizeObserver) new ResizeObserver(paint).observe(svg);
+})();
 </script>
 </body>
 </html>
