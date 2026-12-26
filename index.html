@@ -13,6 +13,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Sede Seek">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/d3-array@3">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/d3-geo@3">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/topojson-client@3">
+<link rel="preload" as="fetch" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json">
+<link rel="preload" as="fetch" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json">
+<link rel="preload" as="fetch" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_lakes.geojson">
 <style>
   :root { color-scheme: dark; --g:#33ff66; --text:#b9f5c8; --dim:#5fae77; --line:#1d6b35; }
   body { margin:0; background:#000; color:var(--text); font:16px/1.5 "Courier New", ui-monospace, monospace; }
@@ -50,7 +57,7 @@
   #map .dot { fill:#000; stroke:var(--g); stroke-width:2; cursor:pointer; }
   #map, #map .dot { -webkit-tap-highlight-color:transparent; }
   #map .dot:focus { outline:none; }   /* the marker itself lights up instead of showing a box */
-  #map .dot.on { animation:blink 1s steps(1) infinite; }
+  #map .dot.on { animation:blink .34s steps(1) infinite; }
   @keyframes blink { 50% { opacity:.15; } }
   @media (prefers-reduced-motion: reduce) { #map .dot.on { animation:none; } }
   #map .range { stroke:var(--g); stroke-width:1.5; stroke-dasharray:6 5; vector-effect:non-scaling-stroke; pointer-events:none; }
@@ -165,14 +172,70 @@
   html:not(.green) #scene path.ink-white { stroke:#ffffff; }
   html.green #scene path[class^=ink-] { stroke:#33ff66; }
 </style>
+<style>
+  /* My chapel, sharing and corrections */
+  .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center; }
+  .acts button { width:auto; margin:0; font-size:.8rem; padding:8px 12px; letter-spacing:.03em; }
+  .acts a { margin-right:14px; }
+  .home { margin:0 0 14px; }
+</style>
 </head>
+<style>
+  /* Desktop: everything on one screen. Phones and narrow windows are unchanged. */
+  .c-head, .c-find, .c-map, .c-results { display:contents; }
+  @media (min-width:1100px) and (min-height:560px) {
+    main { max-width:none; padding:14px 18px; }
+    main > section:not(#finder) { max-width:900px; margin:0 auto; }
+    #finder:not([hidden]) { display:grid; height:calc(100vh - 28px); gap:0 18px;
+      grid-template-columns:minmax(280px,340px) minmax(0,1fr) minmax(300px,350px);
+      grid-template-rows:auto minmax(0,1fr); grid-template-areas:"head map find" "head map results"; }
+    .c-head, .c-find, .c-map, .c-results { display:block; min-height:0; }
+    .c-head { grid-area:head; overflow-y:auto; }
+    .c-find { grid-area:find; }
+    .c-map { grid-area:map; overflow-y:auto; }
+    .c-results { grid-area:results; overflow-y:auto; margin-top:8px; }
+    .c-head h1.vector { padding:10px 0; }
+    .c-find { font-size:.9rem; }
+    .c-find p { margin:0 0 4px; }
+    .c-find fieldset { margin-top:6px; gap:2px 12px; }
+    .c-find input, .c-find button { padding:8px 10px; margin-top:6px; }
+    .c-find fieldset input { padding:0; margin:0 6px 0 0; }
+    #searchForm { display:grid; grid-template-columns:1fr 1fr; gap:0 6px; }
+    #searchForm #query { grid-column:1 / -1; }
+    #searchForm button { letter-spacing:.04em; font-size:.8rem; }
+    /* the map keeps its shape and takes as much of the window as it can, without overflowing */
+    .mapbox { margin:0 auto; width:min(100%, calc((100vh - 235px) * 1.495)); }
+    #map { margin:0; }
+    .c-map .mapbox { margin-top:0; }
+    .c-head, .c-map, .c-results { scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+    #zoom button { padding:6px; margin-top:6px; }
+    /* calendar: month on the left, the day you pick on the right */
+    section#cal:not([hidden]) { position:relative; max-width:1200px; padding-right:420px; }
+    section#cal .cal-month { margin:0; font-size:1.2rem; padding-bottom:4px; }
+    section#cal > p { margin:2px 0; }
+    section#cal .cal-nav { grid-template-columns:44px 1fr 44px 1.6fr; margin-top:6px; }
+    section#cal .cal-nav input { grid-column:auto; min-height:0; padding:4px 8px; }
+    section#cal .cal-nav button, section#cal .cal-versions button { padding:5px; }
+    section#cal .cal-priest, section#cal .cal-key { margin:3px 0 0; font-size:.75rem; }
+    section#cal .cal-versions { margin:6px 0; }
+    section#cal .cal-cell { min-height:max(42px, calc((100vh - 370px) / 6)); }
+    section#cal > div[aria-live] { position:absolute; top:0; bottom:0; right:0; width:400px; overflow-y:auto; }
+    section#cal > div[aria-live] > :first-child { margin-top:0; }
+    .c-results #picked > :first-child, .c-results #results > :first-child { margin-top:0; }
+  }
+</style>
 <body>
+
 <main>
 
 <section id="finder">
+<div class="c-head">
   <div class="scene"><svg id="scene" viewBox="0 0 400 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
   <h1 class="vector" aria-label="Sede Seek"><svg viewBox="-.5 -.5 53 7" aria-hidden="true"><path transform="translate(0 0)" d="M4 0H0V3H4V6H0"/><path transform="translate(6 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(12 0)" d="M0 0H2.5L4 1.5V4.5L2.5 6H0Z"/><path transform="translate(18 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(30 0)" d="M4 0H0V3H4V6H0"/><path transform="translate(36 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(42 0)" d="M4 0H0V6H4M0 3H3"/><path transform="translate(48 0)" d="M0 0V6M4 0L0 3L4 6"/></svg></h1>
-  <div id="calendar"></div><script src="calendar.js"></script>
+  <div class="tbox" data-t="TODAY"><div id="calendar" data-coming></div></div><script src="calendar.js"></script>
+  <div id="home"></div>
+</div>
+<div class="c-find tbox" data-t="FIND A CHAPEL">
   <p class="muted">Find sedevacantist chapels, schools, convents and seminaries around the world.</p>
   <fieldset id="types" aria-label="Show these places">
     <label><input type="checkbox" value="church" checked>Churches and chapels</label>
@@ -189,11 +252,13 @@
     <label><input type="checkbox" value="Other" checked>Other</label>
   </fieldset>
   <form id="searchForm">
-    <input id="query" aria-label="ZIP code or address" placeholder="US ZIP code, or any address or city" required>
+    <input id="query" aria-label="ZIP code or address" placeholder="ZIP OR ADDRESS" required><i class="cur" aria-hidden="true"></i>
     <button>Find closest</button>
     <button type="button" id="locate">Use my location</button>
   </form>
   <p id="status" role="status"></p>
+</div>
+<div class="c-map tbox" data-t="MAP">
   <svg id="map" viewBox="82 250 270 180.55" role="group" aria-label="World map showing listed locations"></svg>
   <div id="zoom" hidden>
     <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
@@ -207,10 +272,13 @@
     <span><svg class="k-seminary" viewBox="-9 -9 18 18"><path d="M-2 -7h4v5h5v4h-5v5h-4v-5h-5v-4h5Z"/></svg>Seminary</span>
   </p>
   <p id="mapNote" class="muted">Loading map...</p>
-  <div id="results" aria-live="polite"></div>
+</div>
+<div class="c-results">
   <div id="picked" aria-live="polite"></div>
+  <div id="results" aria-live="polite"></div>
   <p><button type="button" id="theme">Green mode</button> <button type="button" id="mute">Sound: on</button></p>
-  <p class="links"><a href="#about">About this site</a> | <a href="#suggest">Suggest a listing or correction</a></p>
+  <p class="links tmenu"><a href="#cal">[1] Calendar</a><a href="#home" id="mine">[2] My chapel</a><a href="#suggest">[3] Suggest</a><a href="#about">[4] About</a></p><p class="muted" id="mineNote" role="status"></p>
+</div>
 </section>
 
 <section id="cal" hidden></section>
@@ -222,6 +290,7 @@
   <p><strong>Please call before you visit.</strong> Mass times and locations change, and some places meet only once a month.</p>
   <p>Group labels and filters are provided to help you choose according to your own judgment about particular clergy and lines of orders.</p>
   <p>When you search, your location is sent to outside services (the US Census Bureau, Zippopotam.us, OpenStreetMap and OSRM) to find places and distances.</p>
+  <p>If you star a chapel, or change the colors, sound or calendar, that choice is saved on your device only. Tap the star again to remove your chapel.</p>
   <p class="muted">Address search by OpenStreetMap Nominatim. Driving distances by OSRM. Road data &copy; OpenStreetMap contributors.</p>
   <p><strong>Add it to your home screen</strong> to open it like an app. iPhone or iPad: open this site in Safari, tap Share, then Add to Home Screen. Android: open the browser menu, then tap Add to Home screen or Install app.</p>
   <p><a href="#">Back to the map</a></p>
@@ -377,8 +446,76 @@ function churchCard(box, c, label, best) {
   }
   if (/^https?:\/\//i.test(c.website || "")) link(card, "Visit website", c.website);
   if (/^https?:\/\//i.test(c.source || "")) link(card, "Where this information came from", c.source);
+  var acts = add(card, "div", "", "acts");
+  var star = add(acts, "button", "");
+  star.type = "button"; star.className = "star"; star.setAttribute("data-key", keyOf(c));
+  star.addEventListener("click", function () { setHome(homeKey() === keyOf(c) ? "" : keyOf(c)); });
+  label_star(star);
+  var share = add(acts, "button", "Share");
+  share.type = "button";
+  share.addEventListener("click", function () { shareChurch(c, share); });
+  var fix = add(acts, "button", "Fix this listing");
+  fix.type = "button";
+  fix.addEventListener("click", function () { fixListing(c); });
   return card;
 }
+
+// ---------- My chapel, sharing and corrections ----------
+var chosen = "";
+try { chosen = localStorage.getItem("home") || ""; } catch (e) {}
+function keyOf(c) { return c.name + "|" + c.address; }
+function homeKey() { return chosen; }
+function label_star(b) {
+  var mine = b.getAttribute("data-key") === chosen;
+  b.textContent = mine ? "\u2605 My chapel" : "\u2606 Set as my chapel";
+  b.setAttribute("aria-pressed", String(mine));
+}
+function setHome(key) {
+  chosen = key;
+  try { if (key) localStorage.setItem("home", key); else localStorage.removeItem("home"); } catch (e) {}
+  Array.prototype.forEach.call(document.querySelectorAll("button.star"), label_star);
+  drawHome();
+}
+// A short card at the top of the page for the chapel someone starred
+function drawHome() {
+  var box = el("home");
+  box.textContent = "";
+  var c = CHURCHES.filter(function (x) { return keyOf(x) === chosen; })[0];
+  if (!c) return;
+  var card = add(box, "div", "", "card home");
+  add(card, "p", "\u2605 My chapel", "muted");
+  add(card, "strong", c.name);
+  add(card, "p", c.address);
+  if (c.mass) add(card, "p", "Mass: " + c.mass);
+  var quick = add(card, "p", "", "acts");
+  if (c.phone) add(quick, "a", "Call " + c.phone).href = "tel:" + dial(c);
+  var place = encodeURIComponent(c.address);
+  add(quick, "a", "Directions").href = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? "https://maps.apple.com/?daddr=" + place
+    : "https://www.google.com/maps/dir/?api=1&destination=" + place;
+  if (/^https?:\/\//i.test(c.website || "")) add(quick, "a", "Website").href = c.website;
+  var acts = add(card, "div", "", "acts");
+  function button(text, act, cls) { var b = add(acts, "button", text); b.type = "button"; if (cls) b.className = cls; b.addEventListener("click", function () { act(b); }); return b; }
+  var star = button("", function () { setHome(""); }, "star");
+  star.setAttribute("data-key", keyOf(c));
+  label_star(star);
+  button("Share", function (b) { shareChurch(c, b); });
+  button("Fix this listing", function () { fixListing(c); });
+}
+function shareChurch(c, button) {
+  var text = [c.name, c.address, c.phone, c.website, "Found on sedevacantistmap.com"].filter(Boolean).join("\n");
+  if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
+  var say = function (t) { button.textContent = t; setTimeout(function () { button.textContent = "Share"; }, 2500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { say("Copied"); }, function () { say("Couldn't copy"); });
+  else say("Couldn't copy");
+}
+function fixListing(c) {
+  var form = el("suggestForm");
+  form.elements["Location"].value = c.name;
+  form.elements["Address"].value = c.address;
+  location.hash = "suggest";
+  window.scrollTo(0, 0);
+}
+drawHome();
 
 // ---------- Search ----------
 var lastHere = null, latest = 0, mapApi = null, picked = null;
@@ -681,6 +818,8 @@ function drawMap() {
           var card = churchCard(el("picked"), c, "Selected on map", true);
           add(card, "p", lastHere ? distanceText(c)
                                   : "To see a line from where you are, enter a ZIP code or tap Use my location.", "muted");
+          // bring the details into view, moving the page no further than needed
+          card.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
         dot.addEventListener("click", pick);
         dot.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
@@ -1144,20 +1283,37 @@ drawMap();
     var root = document.documentElement, mute = document.getElementById("mute"), ctx, muted = false;
     try { muted = localStorage.getItem("muted") === "1"; } catch (e) {}
     function label() { mute.textContent = muted ? "Sound: off" : "Sound: on"; }
-    function tone(from, to, length, delay) {
+    // Plays a run of flat square-wave beeps, one after another, like an early home computer
+    function beeps(notes, step) {
       var Audio = window.AudioContext || window.webkitAudioContext;
       if (muted || !Audio || !root.classList.contains("green")) return;
+      // Phones can leave sound "interrupted" after a call or an app switch: start over if so
+      if (ctx && (ctx.state === "closed" || ctx.state === "interrupted")) drop();
       ctx = ctx || new Audio();
-      if (ctx.state === "suspended") ctx.resume();
-      var t = ctx.currentTime + (delay || 0), o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "square";
-      o.frequency.setValueAtTime(from, t);
-      o.frequency.exponentialRampToValueAtTime(to, t + length);
-      g.gain.setValueAtTime(0.04, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + length);
-      o.connect(g); g.connect(ctx.destination);
-      o.start(t); o.stop(t + length);
+      var mine = ctx;
+      function play() {
+        var t = mine.currentTime + 0.05, o = mine.createOscillator(), g = mine.createGain();   // a short head start, so the first note isn't lost
+        o.type = "square";
+        g.gain.setValueAtTime(0, mine.currentTime);
+        notes.forEach(function (hz, i) {
+          o.frequency.setValueAtTime(hz || 440, t + i * step);
+          g.gain.setValueAtTime(hz ? 0.035 : 0, t + i * step);      // a 0 is a short silence
+        });
+        g.gain.setValueAtTime(0, t + notes.length * step);
+        o.connect(g); g.connect(mine.destination);
+        o.start(t); o.stop(t + notes.length * step + 0.02);
+      }
+      // Wait until the sound system is awake before playing
+      if (mine.state === "running") play();
+      else mine.resume().then(play, drop);
     }
+    function drop() {
+      if (ctx && ctx.state !== "closed") ctx.close();
+      ctx = null;
+    }
+    // Leaving the page or app can silently break sound, so build it fresh on the next tap
+    document.addEventListener("visibilitychange", function () { if (document.hidden) drop(); });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) drop(); });
     mute.addEventListener("click", function () {
       muted = !muted;
       try { localStorage.setItem("muted", muted ? "1" : "0"); } catch (e) {}
@@ -1166,14 +1322,14 @@ drawMap();
     document.addEventListener("click", function (e) {
       var hit = e.target.closest ? e.target.closest("button, a, .dot, fieldset input") : null;
       if (!hit) return;
-      if (hit.classList.contains("dot")) tone(500, 1000, 0.09);   // picking a marker: a rising blip
-      else tone(320, 160, 0.05);                                  // everything else: a short click
+      if (hit.classList.contains("dot")) beeps([660, 990, 1320, 1980], 0.03);   // picking a marker: a quick climbing chirp
+      else beeps([880], 0.035);                                              // everything else: a key beep
     });
     // two notes when search results appear
     var results = document.getElementById("results"), had = false;
     new MutationObserver(function () {
       var has = !!results.querySelector(".card");
-      if (has && !had) { tone(660, 660, 0.09); tone(990, 990, 0.16, 0.1); }
+      if (has && !had) beeps([1047, 0, 1047, 0, 1568, 1319, 2093, 2093], 0.055);   // "found it"
       had = has;
     }).observe(results, { childList: true, subtree: true });
     label();
@@ -1202,6 +1358,143 @@ drawMap();
         .then(function () { clearTimeout(timer); button.disabled = false; });
     });
   })();
+</script>
+<style>
+  /* the outlines are painted on a canvas under the markers, which is much quicker to move */
+  .mapbox { position:relative; overflow:hidden; margin-top:20px; }
+  .mapbox #map { margin:0; }
+  .mapbox canvas { position:absolute; left:1px; top:1px; transform-origin:0 0; pointer-events:none; }
+  #map.oncanvas { position:relative; background-color:transparent; }
+  #map.oncanvas .country, #map.oncanvas .border, #map.oncanvas .lake { display:none; }
+  .mapbox.on { background:var(--sea); }
+</style>
+<script>
+(function () {
+  var svg = document.getElementById("map"), box = document.createElement("div"), cv = document.createElement("canvas"), ctx = cv.getContext("2d"), layers = null;
+  var back = document.createElement("canvas"), bctx = back.getContext("2d");
+  box.className = "mapbox"; svg.parentNode.insertBefore(box, svg); box.appendChild(back); box.appendChild(cv); box.appendChild(svg);
+  if (!window.Path2D || !ctx) return;
+  function collect() {
+    layers = ["country", "border", "lake"].map(function (name) {
+      var all = [].slice.call(svg.querySelectorAll("path." + name));
+      return { name: name, sample: all[0], parts: all.map(function (p) { return { path: new Path2D(p.getAttribute("d")), box: p.getBBox() }; }) };
+    });
+    box.classList.add("on"); svg.classList.add("oncanvas");
+    colours();
+  }
+  function colours() {
+    layers.forEach(function (l) { if (!l.sample) return; var c = getComputedStyle(l.sample); l.stroke = c.stroke; l.fill = c.fill; });
+  }
+  // Two pictures sit under the markers. The back one holds the whole world and is drawn once,
+  // so there is never a blank edge. The front one is a sharp copy of what you are looking at,
+  // redrawn only when the map stops. While you drag, both are just slid: nothing is redrawn.
+  var done = null, timer = 0, EDGE = 0.25, backFor = 0;
+  function view() { return svg.getAttribute("viewBox").split(" ").map(Number); }
+  function draw(c, k, x, y, x2, y2, line) {
+    c.setTransform(k, 0, 0, k, -x * k, -y * k);
+    c.lineWidth = line / k;
+    layers.forEach(function (l) {
+      c.strokeStyle = l.stroke; c.fillStyle = l.fill;
+      l.parts.forEach(function (q) {
+        var b = q.box;
+        if (b.x > x2 || b.x + b.width < x || b.y > y2 || b.y + b.height < y) return;   // off screen
+        if (l.name === "lake") c.fill(q.path);
+        c.stroke(q.path);
+      });
+    });
+  }
+  function ratio() { return Math.min(1.5, window.devicePixelRatio || 1); }
+  function paintBack() {
+    var w = svg.clientWidth, d = ratio();
+    if (!layers || !w) return;
+    backFor = w;
+    back.width = Math.round(Math.min(w < 700 ? 2048 : 3600, w * d * 975 / 270));
+    back.height = Math.round(back.width * 652 / 975);
+    back.style.width = back.width / d + "px"; back.style.height = back.height / d + "px";
+    draw(bctx, back.width / 975, 0, 0, 975, 652, d);
+  }
+  function slide() {
+    var v = view(), k = svg.clientWidth / v[2];
+    back.style.transform = "translate(" + (-v[0] * k) + "px," + (-v[1] * k) + "px) scale(" + (975 * k / (back.width / ratio())) + ")";
+    if (done) cv.style.transform = "translate(" + (done.x - v[0]) * k + "px," + (done.y - v[1]) * k + "px) scale(" + (done.w / v[2]) + ")";
+  }
+  function paint() {
+    clearTimeout(timer);
+    if (!layers) return;
+    var v = view(), w = svg.clientWidth, h = svg.clientHeight, d = ratio();
+    if (!w) return;
+    var cw = w * (1 + 2 * EDGE), ch = h * (1 + 2 * EDGE);
+    if (cv.width !== Math.round(cw * d) || cv.height !== Math.round(ch * d)) {
+      cv.width = Math.round(cw * d); cv.height = Math.round(ch * d); cv.style.width = cw + "px"; cv.style.height = ch + "px";
+    }
+    var k = w * d / v[2], x = v[0] - v[2] * EDGE, y = v[1] - v[3] * EDGE;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = getComputedStyle(box).backgroundColor; ctx.fillRect(0, 0, cv.width, cv.height);   // hides the back picture
+    draw(ctx, k, x, y, x + v[2] * (1 + 2 * EDGE), y + v[3] * (1 + 2 * EDGE), d);
+    done = { x: x, y: y, w: v[2] };
+    slide();
+  }
+  function follow() {
+    if (!done) return refresh();
+    slide();
+    clearTimeout(timer);
+    timer = setTimeout(paint, 180);
+  }
+  function refresh() { paintBack(); paint(); }
+  new MutationObserver(follow).observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
+  new MutationObserver(function () { if (!layers && svg.querySelector("path.dot")) { collect(); refresh(); } }).observe(document.getElementById("mapNote"), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(function () { if (layers) { colours(); refresh(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  if (window.ResizeObserver) new ResizeObserver(function () { if (Math.abs(svg.clientWidth - backFor) > 40) paintBack(); paint(); }).observe(svg);
+})();
+</script>
+<style>
+  /* Terminal look: labeled boxes, a prompt, bracketed commands */
+  .tbox { display:block; position:relative; border:1px solid var(--line); margin-top:18px; padding:14px 10px 10px; }
+  .tbox::before { content:attr(data-t); position:absolute; top:-.75em; left:10px; padding:0 6px; background:#0c0a09; color:var(--gold); font-weight:bold; letter-spacing:.08em; }
+  html.green .tbox::before { background:#000; }
+  .c-find.tbox, .c-map.tbox { display:block; }
+  #calendar { margin:0; }
+  #calendar .cal-strip { border:0; padding:0 0 6px; }
+  #calendar button.cal-soon { display:flex; gap:8px; border-bottom:0; padding:3px 0; }
+  #calendar .cal-soon .cal-small { white-space:nowrap; }
+  #calendar .cal-soon::after { content:""; order:1; flex:1; min-width:14px; border-bottom:1px dotted var(--line); align-self:center; transform:translateY(.35em); }
+  #calendar .cal-soon .cal-what { order:2; max-width:74%; }
+  #searchForm { position:relative; }
+  #searchForm #query { padding-left:2.2em; text-transform:uppercase; caret-color:var(--g); background:#0c0a09; }
+  #searchForm::before { content:">"; position:absolute; left:.8em; top:0; line-height:48px; margin-top:10px; color:var(--gold); font-weight:bold; pointer-events:none; }
+  #searchForm .cur { display:none; position:absolute; top:22px; left:calc(2.2em + 14.5ch); width:.6em; height:1.15em; background:var(--g); pointer-events:none; animation:cur 1.06s steps(1) infinite; }
+  #searchForm #query:placeholder-shown:not(:focus) + .cur { display:block; }
+  @keyframes cur { 50% { opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { #searchForm .cur { animation:none; } }
+  #searchForm button:not([type]), #searchForm #locate, #zoom button, #theme, #mute, .acts button,
+  html.green #searchForm button:not([type]) { border:0; background:transparent; color:var(--gold); }
+  #searchForm button::before, #zoom button::before, #theme::before, #mute::before, .acts button::before { content:"[ "; }
+  #searchForm button::after, #zoom button::after, #theme::after, #mute::after, .acts button::after { content:" ]"; }
+  #searchForm button:hover, #zoom button:hover, #theme:hover, #mute:hover, .acts button:hover,
+  html.green #searchForm button:not([type]):hover { background:var(--gold); color:#0c0a09; }
+  #zoom button { flex:0 0 auto; width:auto; }
+  .tmenu { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; }
+  .tmenu a { color:var(--text); text-decoration:none; }
+  .tmenu a:hover, .tmenu a:focus-visible { background:var(--gold); color:#0c0a09; }
+  @media (min-width:1100px) and (min-height:560px) {
+    #finder:not([hidden]) { padding-top:8px; height:calc(100vh - 36px); }
+    .c-find.tbox, .c-map.tbox { margin-top:0; }
+    .c-map.tbox { overflow:visible; }
+    .c-map .mapbox { margin-top:0; }
+    #searchForm button:not([type]), #searchForm #locate { font-size:.75rem; letter-spacing:0; padding-left:0; padding-right:0; white-space:nowrap; }
+    .c-head .tbox { margin-top:14px; }
+    #searchForm::before { line-height:38px; margin-top:6px; }
+    #searchForm .cur { top:14px; }
+    .mapbox { width:min(100%, calc((100vh - 270px) * 1.495)); }
+  }
+</style>
+<script>
+  document.getElementById("mine").addEventListener("click", function (e) {
+    e.preventDefault();                       // #home is a spot on this page, not a separate screen
+    var h = document.getElementById("home"), note = document.getElementById("mineNote");
+    note.textContent = h.firstChild ? "" : "No chapel starred yet. Open a listing and choose Set as my chapel.";
+    if (h.firstChild) h.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 </script>
 </body>
 </html>
