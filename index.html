@@ -148,7 +148,6 @@
 </script>
 <style>
   #mute { width:auto; font-size:.8rem; padding:8px 14px; }
-  html:not(.green) #mute { display:none; }
 </style>
 <style>
   /* Coloured banner art (colour mode only) */
@@ -278,10 +277,20 @@
 <div class="c-results">
   <div id="picked" aria-live="polite"></div>
   <div id="results" aria-live="polite"></div>
+  <div id="foot">
   <svg class="emb" viewBox="-1 -1 102 124" role="img" aria-label="Sede vacante emblem"><path class="g depth" d="M50.7 46.0L50.7 101.0M48.3 48.0l2.4 -2.0M48.3 103.0l2.4 -2.0"/><path class="g depth" d="M54.1 46.0L54.1 101.0M51.7 48.0l2.4 -2.0M51.7 103.0l2.4 -2.0"/><path class="r depth" d="M43.9 17.0L46.2 17.0L36.6 27.5L27.8 37.5L17.8 36.0L31.7 27.5ZM41.5 19.0l2.4 -2.0M43.8 19.0l2.4 -2.0M34.2 29.5l2.4 -2.0M25.4 39.5l2.4 -2.0M15.4 38.0l2.4 -2.0M29.3 29.5l2.4 -2.0"/><path class="r depth" d="M31.3 27.5L37.0 27.5M28.9 29.5l2.4 -2.0M34.6 29.5l2.4 -2.0"/><path class="g depth" d="M17.8 40.0L27.0 41.5L27.0 47.5L24.5 51.5L22.0 52.3L20.3 50.0L17.8 46.0ZM15.4 42.0l2.4 -2.0M24.6 43.5l2.4 -2.0M24.6 49.5l2.4 -2.0M22.1 53.5l2.4 -2.0M19.6 54.3l2.4 -2.0M17.9 52.0l2.4 -2.0M15.4 48.0l2.4 -2.0"/><path class="g depth" d="M46.4 17.0L48.7 17.0L42.5 27.5L37.7 38.6L27.7 37.5L37.3 27.5ZM44.0 19.0l2.4 -2.0M46.3 19.0l2.4 -2.0M40.1 29.5l2.4 -2.0M35.3 40.6l2.4 -2.0M25.3 39.5l2.4 -2.0M34.9 29.5l2.4 -2.0"/><path class="g depth" d="M37.0 27.5L42.8 27.5M34.6 29.5l2.4 -2.0M40.4 29.5l2.4 -2.0"/><path class="r depth" d="M27.8 41.5L36.9 42.6L36.9 48.6L34.4 52.6L32.0 53.6L30.3 51.5L27.8 47.5ZM25.4 43.5l2.4 -2.0M34.5 44.6l2.4 -2.0M34.5 50.6l2.4 -2.0M32.0 54.6l2.4 -2.0M29.6 55.6l2.4 -2.0M27.9 53.5l2.4 -2.0M25.4 49.5l2.4 -2.0"/><path class="r depth" d="M48.5 17.0L50.8 17.0L49.1 27.5L46.9 39.1L37.9 38.6L43.2 27.5ZM46.1 19.0l2.4 -2.0M48.4 19.0l2.4 -2.0M46.7 29.5l2.4 -2.0M44.5 41.1l2.4 -2.0M35.5 40.6l2.4 -2.0M40.8 29.5l2.4 -2.0"/><path class="r depth" d="M42.8 27.5L49.5 27.5M40.4 29.5l2.4 -2.0M47.1 29.5l2.4 -2.0"/><path class="g depth" d="M37.9 42.6L46.9 43.1L46.9 49.1L44.4 53.1L41.9 54.3L40.4 52.6L37.9 48.6ZM35.5 44.6l2.4 -2.0M44.5 45.1l2.4 -2.0M44.5 51.1l2.4 -2.0M42.0 55.1l2.4 -2.0M39.5 56.3l2.4 -2.0M38.0 54.6l2.4 -2.0M35.5 50.6l2.4 -2.0"/><path class="g depth" d="M51.6 17.0L53.2 17.0L55.0 27.5L57.1 39.1L47.7 39.1L49.8 27.5ZM49.2 19.0l2.4 -2.0M50.8 19.0l2.4 -2.0M52.6 29.5l2.4 -2.0M54.7 41.1l2.4 -2.0M45.3 41.1l2.4 -2.0M47.4 29.5l2.4 -2.0"/><path class="g depth" d="M49.5 27.5L55.3 27.5M47.1 29.5l2.4 -2.0M52.9 29.5l2.4 -2.0"/><path class="r depth" d="M47.9 43.1L56.9 43.1L56.9 49.1L54.4 53.1L51.9 54.6L50.4 53.1L47.9 49.1ZM45.5 45.1l2.4 -2.0M54.5 45.1l2.4 -2.0M54.5 51.1l2.4 -2.0M52.0 55.1l2.4 -2.0M49.5 56.6l2.4 -2.0M48.0 55.1l2.4 -2.0M45.5 51.1l2.4 -2.0"/><path class="r depth" d="M54.0 17.0L56.3 17.0L61.6 27.5L66.9 38.6L57.9 39.1L55.7 27.5ZM51.6 19.0l2.4 -2.0M53.9 19.0l2.4 -2.0M59.2 29.5l2.4 -2.0M64.5 40.6l2.4 -2.0M55.5 41.1l2.4 -2.0M53.3 29.5l2.4 -2.0"/><path class="r depth" d="M55.3 27.5L62.0 27.5M52.9 29.5l2.4 -2.0M59.6 29.5l2.4 -2.0"/><path class="g depth" d="M57.9 43.1L66.9 42.6L66.9 48.6L64.4 52.6L61.9 54.3L60.4 53.1L57.9 49.1ZM55.5 45.1l2.4 -2.0M64.5 44.6l2.4 -2.0M64.5 50.6l2.4 -2.0M62.0 54.6l2.4 -2.0M59.5 56.3l2.4 -2.0M58.0 55.1l2.4 -2.0M55.5 51.1l2.4 -2.0"/><path class="g depth" d="M56.1 17.0L58.4 17.0L67.5 27.5L77.1 37.5L67.1 38.6L62.3 27.5ZM53.7 19.0l2.4 -2.0M56.0 19.0l2.4 -2.0M65.1 29.5l2.4 -2.0M74.7 39.5l2.4 -2.0M64.7 40.6l2.4 -2.0M59.9 29.5l2.4 -2.0"/><path class="g depth" d="M62.0 27.5L67.8 27.5M59.6 29.5l2.4 -2.0M65.4 29.5l2.4 -2.0"/><path class="r depth" d="M67.9 42.6L76.9 41.5L76.9 47.5L74.4 51.5L71.9 53.6L70.4 52.6L67.9 48.6ZM65.5 44.6l2.4 -2.0M74.5 43.5l2.4 -2.0M74.5 49.5l2.4 -2.0M72.0 53.5l2.4 -2.0M69.5 55.6l2.4 -2.0M68.0 54.6l2.4 -2.0M65.5 50.6l2.4 -2.0"/><path class="r depth" d="M58.6 17.0L60.9 17.0L73.1 27.5L86.9 36.0L76.9 37.5L68.2 27.5ZM56.2 19.0l2.4 -2.0M58.5 19.0l2.4 -2.0M70.7 29.5l2.4 -2.0M84.5 38.0l2.4 -2.0M74.5 39.5l2.4 -2.0M65.8 29.5l2.4 -2.0"/><path class="r depth" d="M67.8 27.5L73.6 27.5M65.4 29.5l2.4 -2.0M71.2 29.5l2.4 -2.0"/><path class="g depth" d="M77.9 41.5L86.9 40.0L86.9 46.0L84.4 50.0L81.9 52.3L80.4 51.5L77.9 47.5ZM75.5 43.5l2.4 -2.0M84.5 42.0l2.4 -2.0M84.5 48.0l2.4 -2.0M82.0 52.0l2.4 -2.0M79.5 54.3l2.4 -2.0M78.0 53.5l2.4 -2.0M75.5 49.5l2.4 -2.0"/><path class="g depth" d="M16.9 36.5L27.4 38.1L37.4 39.2L47.4 39.7L57.4 39.7L67.4 39.2L77.4 38.1L87.9 36.5L87.9 39.1L77.4 40.7L67.4 41.8L57.4 42.3L47.4 42.3L37.4 41.8L27.4 40.7L16.9 39.1ZM14.5 38.5l2.4 -2.0M25.0 40.1l2.4 -2.0M35.0 41.2l2.4 -2.0M45.0 41.7l2.4 -2.0M55.0 41.7l2.4 -2.0M65.0 41.2l2.4 -2.0M75.0 40.1l2.4 -2.0M85.5 38.5l2.4 -2.0M85.5 41.1l2.4 -2.0M75.0 42.7l2.4 -2.0M65.0 43.8l2.4 -2.0M55.0 44.3l2.4 -2.0M45.0 44.3l2.4 -2.0M35.0 43.8l2.4 -2.0M25.0 42.7l2.4 -2.0M14.5 41.1l2.4 -2.0"/><path class="g depth" d="M43.9 17.0L44.9 12.5L48.4 9.8L56.4 9.8L59.9 12.5L60.9 17.0ZM41.5 19.0l2.4 -2.0M42.5 14.5l2.4 -2.0M46.0 11.8l2.4 -2.0M54.0 11.8l2.4 -2.0M57.5 14.5l2.4 -2.0M58.5 19.0l2.4 -2.0"/><path class="g depth" d="M52.4 9.8L48.4 17.0M50.0 11.8l2.4 -2.0M46.0 19.0l2.4 -2.0"/><path class="g depth" d="M52.4 9.8L56.4 17.0M50.0 11.8l2.4 -2.0M54.0 19.0l2.4 -2.0"/><path class="g depth" d="M52.4 9.8L52.4 17.0M50.0 11.8l2.4 -2.0M50.0 19.0l2.4 -2.0"/><path class="g depth" d="M52.4 4.6L54.8 7.0L52.4 9.4L50.0 7.0ZM50.0 6.6l2.4 -2.0M52.4 9.0l2.4 -2.0M50.0 11.4l2.4 -2.0M47.6 9.0l2.4 -2.0"/><path class="g depth" d="M51.6 4.6L51.6 2.4L49.4 2.4L49.4 0.8L51.6 0.8L51.6 -1.4L53.2 -1.4L53.2 0.8L55.4 0.8L55.4 2.4L53.2 2.4L53.2 4.6"/><path class="g depth" d="M9.9 47.2L65.9 76.2L64.6 78.7L8.6 49.7ZM7.5 49.2l2.4 -2.0M63.5 78.2l2.4 -2.0M62.2 80.7l2.4 -2.0M6.2 51.7l2.4 -2.0"/><path class="g depth" d="M7.5 45.3L10.2 46.7L8.4 50.2L5.7 48.9ZM5.1 47.3l2.4 -2.0M7.8 48.7l2.4 -2.0M6.0 52.2l2.4 -2.0M3.3 50.9l2.4 -2.0"/><path class="g depth" d="M30.1 56.1L32.8 57.5L30.2 62.4L27.5 61.1ZM27.7 58.1l2.4 -2.0M30.4 59.5l2.4 -2.0M27.8 64.4l2.4 -2.0M25.1 63.1l2.4 -2.0"/><path class="g depth" d="M12.2 51.5L11.4 55.2L2.8 64.2L6.1 67.6L8.4 65.4L10.6 67.7L8.3 69.9L12.5 73.8L20.7 63.4L22.0 56.6ZM9.8 53.5l2.4 -2.0M9.0 57.2l2.4 -2.0M0.4 66.2l2.4 -2.0M3.7 69.6l2.4 -2.0M6.0 67.4l2.4 -2.0M8.2 69.7l2.4 -2.0M5.9 71.9l2.4 -2.0M10.1 75.8l2.4 -2.0M18.3 65.4l2.4 -2.0M19.6 58.6l2.4 -2.0"/><path class="g depth" d="M14.5 57.9L16.3 58.8L15.4 60.6L17.2 61.5L16.2 63.3L14.5 62.4L12.8 65.5L11.1 64.6L12.7 61.5L10.9 60.6L11.8 58.8L13.6 59.7Z"/><path class="s depth" d="M94.9 47.2L38.9 76.2L40.2 78.7L96.2 49.7ZM92.5 49.2l2.4 -2.0M36.5 78.2l2.4 -2.0M37.8 80.7l2.4 -2.0M93.8 51.7l2.4 -2.0"/><path class="s depth" d="M97.3 45.3L94.6 46.7L96.4 50.2L99.1 48.9ZM94.9 47.3l2.4 -2.0M92.2 48.7l2.4 -2.0M94.0 52.2l2.4 -2.0M96.7 50.9l2.4 -2.0"/><path class="s depth" d="M74.7 56.1L72.0 57.5L74.6 62.4L77.3 61.1ZM72.3 58.1l2.4 -2.0M69.6 59.5l2.4 -2.0M72.2 64.4l2.4 -2.0M74.9 63.1l2.4 -2.0"/><path class="s depth" d="M92.6 51.5L93.4 55.2L102.0 64.2L98.7 67.6L96.4 65.4L94.2 67.7L96.5 69.9L92.3 73.8L84.1 63.4L82.8 56.6ZM90.2 53.5l2.4 -2.0M91.0 57.2l2.4 -2.0M99.6 66.2l2.4 -2.0M96.3 69.6l2.4 -2.0M94.0 67.4l2.4 -2.0M91.8 69.7l2.4 -2.0M94.1 71.9l2.4 -2.0M89.9 75.8l2.4 -2.0M81.7 65.4l2.4 -2.0M80.4 58.6l2.4 -2.0"/><path class="s depth" d="M90.3 57.9L88.5 58.8L89.4 60.6L87.6 61.5L88.6 63.3L90.3 62.4L92.0 65.5L93.7 64.6L92.1 61.5L93.9 60.6L93.0 58.8L91.2 59.7Z"/><path class="s depth" d="M40.5 85.3L35.3 90.5L27.9 90.5L22.7 85.3L22.7 77.9L27.9 72.7L35.3 72.7L40.5 77.9ZM38.1 87.3l2.4 -2.0M32.9 92.5l2.4 -2.0M25.5 92.5l2.4 -2.0M20.3 87.3l2.4 -2.0M20.3 79.9l2.4 -2.0M25.5 74.7l2.4 -2.0M32.9 74.7l2.4 -2.0M38.1 79.9l2.4 -2.0"/><path class="s depth" d="M35.8 83.4L33.4 85.8L29.8 85.8L27.4 83.4L27.4 79.8L29.8 77.4L33.4 77.4L35.8 79.8ZM33.4 85.4l2.4 -2.0M31.0 87.8l2.4 -2.0M27.4 87.8l2.4 -2.0M25.0 85.4l2.4 -2.0M25.0 81.8l2.4 -2.0M27.4 79.4l2.4 -2.0M31.0 79.4l2.4 -2.0M33.4 81.8l2.4 -2.0"/><path class="g depth" d="M64.3 85.3L69.5 90.5L76.9 90.5L82.1 85.3L82.1 77.9L76.9 72.7L69.5 72.7L64.3 77.9ZM61.9 87.3l2.4 -2.0M67.1 92.5l2.4 -2.0M74.5 92.5l2.4 -2.0M79.7 87.3l2.4 -2.0M79.7 79.9l2.4 -2.0M74.5 74.7l2.4 -2.0M67.1 74.7l2.4 -2.0M61.9 79.9l2.4 -2.0"/><path class="g depth" d="M69.0 83.4L71.4 85.8L75.0 85.8L77.4 83.4L77.4 79.8L75.0 77.4L71.4 77.4L69.0 79.8ZM66.6 85.4l2.4 -2.0M69.0 87.8l2.4 -2.0M72.6 87.8l2.4 -2.0M75.0 85.4l2.4 -2.0M75.0 81.8l2.4 -2.0M72.6 79.4l2.4 -2.0M69.0 79.4l2.4 -2.0M66.6 81.8l2.4 -2.0"/><path class="g depth" d="M48.7 101.0L56.1 101.0L55.0 108.0L49.8 108.0ZM46.3 103.0l2.4 -2.0M53.7 103.0l2.4 -2.0M52.6 110.0l2.4 -2.0M47.4 110.0l2.4 -2.0"/><path class="g depth" d="M50.7 108.0L50.7 115.0L52.4 119.5L54.1 115.0L54.1 108.0M48.3 110.0l2.4 -2.0M48.3 117.0l2.4 -2.0M50.0 121.5l2.4 -2.0M51.7 117.0l2.4 -2.0M51.7 110.0l2.4 -2.0"/><path class="g depth" d="M52.4 101.0L52.4 119.5M50.0 103.0l2.4 -2.0M50.0 121.5l2.4 -2.0"/><path class="g" d="M48.3 48.0L48.3 103.0"/><path class="g" d="M51.7 48.0L51.7 103.0"/><path class="r" d="M41.5 19.0L43.8 19.0L34.2 29.5L25.4 39.5L15.4 38.0L29.3 29.5Z"/><path class="r" d="M28.9 29.5L34.6 29.5"/><path class="g" d="M15.4 42.0L24.6 43.5L24.6 49.5L22.1 53.5L19.6 54.3L17.9 52.0L15.4 48.0Z"/><path class="g" d="M44.0 19.0L46.3 19.0L40.1 29.5L35.3 40.6L25.3 39.5L34.9 29.5Z"/><path class="g" d="M34.6 29.5L40.4 29.5"/><path class="r" d="M25.4 43.5L34.5 44.6L34.5 50.6L32.0 54.6L29.6 55.6L27.9 53.5L25.4 49.5Z"/><path class="r" d="M46.1 19.0L48.4 19.0L46.7 29.5L44.5 41.1L35.5 40.6L40.8 29.5Z"/><path class="r" d="M40.4 29.5L47.1 29.5"/><path class="g" d="M35.5 44.6L44.5 45.1L44.5 51.1L42.0 55.1L39.5 56.3L38.0 54.6L35.5 50.6Z"/><path class="g" d="M49.2 19.0L50.8 19.0L52.6 29.5L54.7 41.1L45.3 41.1L47.4 29.5Z"/><path class="g" d="M47.1 29.5L52.9 29.5"/><path class="r" d="M45.5 45.1L54.5 45.1L54.5 51.1L52.0 55.1L49.5 56.6L48.0 55.1L45.5 51.1Z"/><path class="r" d="M51.6 19.0L53.9 19.0L59.2 29.5L64.5 40.6L55.5 41.1L53.3 29.5Z"/><path class="r" d="M52.9 29.5L59.6 29.5"/><path class="g" d="M55.5 45.1L64.5 44.6L64.5 50.6L62.0 54.6L59.5 56.3L58.0 55.1L55.5 51.1Z"/><path class="g" d="M53.7 19.0L56.0 19.0L65.1 29.5L74.7 39.5L64.7 40.6L59.9 29.5Z"/><path class="g" d="M59.6 29.5L65.4 29.5"/><path class="r" d="M65.5 44.6L74.5 43.5L74.5 49.5L72.0 53.5L69.5 55.6L68.0 54.6L65.5 50.6Z"/><path class="r" d="M56.2 19.0L58.5 19.0L70.7 29.5L84.5 38.0L74.5 39.5L65.8 29.5Z"/><path class="r" d="M65.4 29.5L71.2 29.5"/><path class="g" d="M75.5 43.5L84.5 42.0L84.5 48.0L82.0 52.0L79.5 54.3L78.0 53.5L75.5 49.5Z"/><path class="g" d="M14.5 38.5L25.0 40.1L35.0 41.2L45.0 41.7L55.0 41.7L65.0 41.2L75.0 40.1L85.5 38.5L85.5 41.1L75.0 42.7L65.0 43.8L55.0 44.3L45.0 44.3L35.0 43.8L25.0 42.7L14.5 41.1Z"/><path class="g" d="M41.5 19.0L42.5 14.5L46.0 11.8L54.0 11.8L57.5 14.5L58.5 19.0Z"/><path class="g" d="M50.0 11.8L46.0 19.0"/><path class="g" d="M50.0 11.8L54.0 19.0"/><path class="g" d="M50.0 11.8L50.0 19.0"/><path class="g" d="M50.0 6.6L52.4 9.0L50.0 11.4L47.6 9.0Z"/><path class="g" d="M49.2 6.6L49.2 4.4L47.0 4.4L47.0 2.8L49.2 2.8L49.2 0.6L50.8 0.6L50.8 2.8L53.0 2.8L53.0 4.4L50.8 4.4L50.8 6.6"/><path class="g" d="M7.5 49.2L63.5 78.2L62.2 80.7L6.2 51.7Z"/><path class="g" d="M5.1 47.3L7.8 48.7L6.0 52.2L3.3 50.9Z"/><path class="g" d="M27.7 58.1L30.4 59.5L27.8 64.4L25.1 63.1Z"/><path class="g" d="M9.8 53.5L9.0 57.2L0.4 66.2L3.7 69.6L6.0 67.4L8.2 69.7L5.9 71.9L10.1 75.8L18.3 65.4L19.6 58.6Z"/><path class="g" d="M12.1 59.9L13.9 60.8L13.0 62.6L14.8 63.5L13.8 65.3L12.1 64.4L10.4 67.5L8.7 66.6L10.3 63.5L8.5 62.6L9.4 60.8L11.2 61.7Z"/><g transform="matrix(-1 0 0 1 100 0)"><path class="s" d="M7.5 49.2L63.5 78.2L62.2 80.7L6.2 51.7Z"/><path class="s" d="M5.1 47.3L7.8 48.7L6.0 52.2L3.3 50.9Z"/><path class="s" d="M27.7 58.1L30.4 59.5L27.8 64.4L25.1 63.1Z"/><path class="s" d="M9.8 53.5L9.0 57.2L0.4 66.2L3.7 69.6L6.0 67.4L8.2 69.7L5.9 71.9L10.1 75.8L18.3 65.4L19.6 58.6Z"/><path class="s" d="M12.1 59.9L13.9 60.8L13.0 62.6L14.8 63.5L13.8 65.3L12.1 64.4L10.4 67.5L8.7 66.6L10.3 63.5L8.5 62.6L9.4 60.8L11.2 61.7Z"/></g><path class="s" d="M38.1 87.3L32.9 92.5L25.5 92.5L20.3 87.3L20.3 79.9L25.5 74.7L32.9 74.7L38.1 79.9Z"/><path class="s" d="M33.4 85.4L31.0 87.8L27.4 87.8L25.0 85.4L25.0 81.8L27.4 79.4L31.0 79.4L33.4 81.8Z"/><g transform="matrix(-1 0 0 1 100 0)"><path class="g" d="M38.1 87.3L32.9 92.5L25.5 92.5L20.3 87.3L20.3 79.9L25.5 74.7L32.9 74.7L38.1 79.9Z"/><path class="g" d="M33.4 85.4L31.0 87.8L27.4 87.8L25.0 85.4L25.0 81.8L27.4 79.4L31.0 79.4L33.4 81.8Z"/></g><path class="g" d="M46.3 103.0L53.7 103.0L52.6 110.0L47.4 110.0Z"/><path class="g" d="M48.3 110.0L48.3 117.0L50.0 121.5L51.7 117.0L51.7 110.0"/><path class="g" d="M50.0 103.0L50.0 121.5"/><path class="rope" d="M48.0 76.0L46.0 87.0L42.0 93.0L34.0 91.0"/><path class="rope" d="M52.0 76.0L54.0 87.0L58.0 93.0L66.0 91.0"/><path class="rope" d="M29.2 92.5L37.0 101.0L50.0 104.0L63.0 101.0L70.8 92.5"/><path class="rope" d="M44.0 69.0L56.0 76.0L44.0 76.0L56.0 69.0Z"/></svg>
   <p><button type="button" id="theme">Green mode</button> <button type="button" id="mute">Sound: on</button></p>
-  <p class="links tmenu"><a href="#cal">[1] Calendar</a><a href="#home" id="mine">[2] My chapel</a><a href="#suggest">[3] Suggest</a><a href="#about">[4] About</a></p><p class="muted" id="mineNote" role="status"></p>
+  <p class="links tmenu"><a href="#cal">[1] Calendar</a><a href="#home" id="mine">[2] My chapel</a><a href="#suggest">[3] Suggest</a><a href="#about">[4] About</a></p>
+  </div><p class="muted" id="mineNote" role="status"></p>
 </div>
+<script>
+  (function () {
+    var wide = window.matchMedia("(min-width:1100px) and (min-height:560px)"), foot = document.getElementById("foot");
+    function seat() { document.querySelector(wide.matches ? ".c-head" : ".c-results").appendChild(foot); }
+    if (wide.addEventListener) wide.addEventListener("change", seat); else wide.addListener(seat);
+    seat();
+  })();
+</script>
 </section>
 
 <section id="cal" hidden></section>
@@ -1343,14 +1352,14 @@ drawMap();
   })();
 </script>
 <script>
-  // Green mode sounds: an old deep-space ship computer. All made in code, so there are no audio files.
+  // Sounds: an old deep-space ship computer. All made in code, so there are no audio files.
   (function () {
-    var root = document.documentElement, mute = document.getElementById("mute"), ctx, noiseBuf, hum = null, mode = "on";
+    var mute = document.getElementById("mute"), ctx, noiseBuf, mode = "on";
     try { mode = localStorage.getItem("sound") || (localStorage.getItem("muted") === "1" ? "off" : "on"); } catch (e) {}
-    var NAMES = { on: "Sound: on", hum: "Sound: ambience", off: "Sound: off" };
-    if (!NAMES[mode]) mode = "on";
+    var NAMES = { on: "Sound: on", off: "Sound: off" };
+    if (!NAMES[mode]) mode = "on";   // anyone who had ambience chosen gets plain sound
     function label() { mute.textContent = NAMES[mode]; }
-    function allowed() { return mode !== "off" && root.classList.contains("green"); }
+    function allowed() { return mode !== "off"; }
 
     // ---- the parts ----
     function tone(t, hz, len, vol, type, to) {          // one beep; "to" makes it slide
@@ -1397,42 +1406,6 @@ drawMap();
       sonar:  function (t) { tone(t, 1175, 0.5, 0.03, "sine"); tone(t + 0.02, 1180, 0.6, 0.012, "sine"); }
     };
 
-    // ---- "deep space": engines that slowly throb, air in the vents, a far-off signal now and then ----
-    function humStart() {
-      if (hum || mode !== "hum" || !allowed() || !ctx) return;
-      var t = ctx.currentTime, out = ctx.createGain(), sources = [];
-      out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(1, t + 2.5); out.connect(ctx.destination);
-      function chain(src, type, hz, vol) {
-        var f = ctx.createBiquadFilter(), g = ctx.createGain();
-        f.type = type; f.frequency.value = hz; g.gain.value = vol;
-        src.connect(f); f.connect(g); g.connect(out); src.start(); sources.push(src);
-        return { filter: f, gain: g };
-      }
-      function swell(param, rate, depth) {             // slow rise and fall
-        var o = ctx.createOscillator(), g = ctx.createGain();
-        o.frequency.value = rate; g.gain.value = depth; o.connect(g); g.connect(param); o.start(); sources.push(o);
-      }
-      [41, 41.7, 82.6].forEach(function (hz) {
-        var o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz;
-        swell(chain(o, "lowpass", 170, 0.028).gain.gain, 0.45, 0.012);
-      });
-      var len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      var air = ctx.createBufferSource(); air.buffer = buf; air.loop = true;
-      swell(chain(air, "bandpass", 480, 0.014).filter.frequency, 0.07, 220);
-      var signal = setInterval(function () {
-        if (!hum || Math.random() < 0.4) return;
-        var now = ctx.currentTime + 0.05, hz = pick([1320, 1568, 1760]);
-        tone(now, hz, 0.12, 0.007, "sine"); tone(now + 0.35, hz, 0.25, 0.003, "sine");
-      }, 7000);
-      hum = { sources: sources, gain: out, signal: signal };
-    }
-    function humStop() {
-      if (!hum) return;
-      var h = hum; hum = null; clearInterval(h.signal);
-      try { h.gain.disconnect(); h.sources.forEach(function (o) { o.stop(); }); } catch (e) {}
-    }
-
     function play(name) {
       var Audio = window.AudioContext || window.webkitAudioContext;
       if (!allowed() || !Audio) return;
@@ -1440,28 +1413,26 @@ drawMap();
       if (ctx && (ctx.state === "closed" || ctx.state === "interrupted")) drop();
       ctx = ctx || new Audio();
       var mine = ctx;
-      function go() { if (mine !== ctx) return; SOUNDS[name](mine.currentTime + 0.05); humStart(); }
+      function go() { if (mine !== ctx) return; SOUNDS[name](mine.currentTime + 0.05); }
       if (mine.state === "running") go(); else mine.resume().then(go, drop);
     }
     function drop() {
-      humStop(); noiseBuf = null;
+      noiseBuf = null;
       if (ctx && ctx.state !== "closed") ctx.close();
       ctx = null;
     }
     document.addEventListener("visibilitychange", function () { if (document.hidden) drop(); });
     window.addEventListener("pageshow", function (e) { if (e.persisted) drop(); });
     mute.addEventListener("click", function () {
-      mode = { on: "hum", hum: "off", off: "on" }[mode];
+      mode = mode === "on" ? "off" : "on";
       try { localStorage.setItem("sound", mode); } catch (e) {}
       label();
-      if (mode !== "hum") humStop();
     });
     var SERVO_IN = SOUNDS.servo(true), SERVO_OUT = SOUNDS.servo(false);
     SOUNDS.zoomIn = SERVO_IN; SOUNDS.zoomOut = SERVO_OUT;
     document.addEventListener("click", function (e) {
       var hit = e.target.closest ? e.target.closest("button, a, summary, .dot, fieldset input") : null;
       if (!hit) return;
-      if (!root.classList.contains("green")) { humStop(); return; }
       if (hit.classList.contains("dot")) play("target");
       else if (hit.id === "theme") play("power");
       else if (hit.id === "zoomIn") play("zoomIn");
@@ -1591,7 +1562,7 @@ drawMap();
     slide();
   }
   function follow() { paint(); }
-  // green mode: the coastlines trace themselves in, like a pen plotter
+  // the coastlines trace themselves in, like a pen plotter
   window.plotMap = function (ms) {
     if (!layers || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
     cancelAnimationFrame(plot);
@@ -1785,10 +1756,10 @@ drawMap();
   html.light:not(.green) .cal-ic-holy { stroke:#b3261e; } html.light:not(.green) .cal-ic-feast { stroke:#76580f; }
 </style>
 <style>
-  /* Green mode map: plotter, status line, plotted course and marker lock */
+  /* Map: plotter, status line, plotted course and marker lock */
   #map.tracing .dot, #map.tracing .range, #map.tracing .label, #map.tracing .you { opacity:0; }
   .gm { position:absolute; pointer-events:none; color:#33ff66; font:bold 11px/1.3 "Courier New", monospace; text-transform:uppercase; white-space:nowrap; }
-  html:not(.green) .gm { display:none; }
+  html.light .gm { color:#9c2f2a; } html.light .gm-status, html.light .gm-lock span { background:#f3ebd6; } html.light .gm-lock i { border-color:#9c2f2a; }
   .gm-status { left:5px; bottom:5px; max-width:calc(100% - 10px); overflow:hidden; background:#000; padding:1px 4px; }
   .gm-status:empty { display:none; }
   .gm-lock { width:26px; height:26px; margin:-13px 0 0 -13px; }
@@ -1809,7 +1780,6 @@ drawMap();
 (function () {
   var root = document.documentElement, svg = document.getElementById("map"), box = svg.parentNode, results = document.getElementById("results");
   var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function green() { return root.classList.contains("green"); }
   function make(cls) { var e = document.createElement("div"); e.className = "gm " + cls; e.setAttribute("aria-hidden", "true"); box.appendChild(e); return e; }
   var status = make("gm-status"), lock = make("gm-lock"), name = document.createElement("span");
   for (var i = 0; i < 4; i++) lock.appendChild(document.createElement("i"));
@@ -1830,13 +1800,13 @@ drawMap();
     }).length;
   }
   function sector(label) {
-    setTimeout(function () { if (green()) { var n = inView(); type(status, "> " + label + " \u00b7 " + n + (n === 1 ? " site" : " sites")); } }, 120);
+    setTimeout(function () { var n = inView(); type(status, "> " + label + " \u00b7 " + n + (n === 1 ? " site" : " sites")); }, 120);
   }
   var region = "SECTOR: USA";
   // marker lock: brackets close in on the chosen chapel and its name prints under them
   function follow(fresh) {
     var dot = svg.querySelector(".dot.on");
-    if (!green() || !dot || dot.style.display === "none") { lock.hidden = true; return; }
+    if (!dot || dot.style.display === "none") { lock.hidden = true; return; }
     var d = dot.getBoundingClientRect(), m = box.getBoundingClientRect(), x = d.left + d.width / 2 - m.left, y = d.top + d.height / 2 - m.top;
     lock.hidden = x < 0 || y < 0 || x > m.width || y > m.height;
     lock.style.left = x + "px"; lock.style.top = y + "px";
@@ -1856,7 +1826,7 @@ drawMap();
   var flight = 0;
   function course() {
     var line = svg.querySelector("line.range"), label = svg.querySelector("text.label");
-    if (!green() || !line || line.style.display === "none") return;
+    if (!line || line.style.display === "none") return;
     var full = label.textContent, view = svg.getAttribute("viewBox"), from = null;
     var x1 = +line.getAttribute("x1"), y1 = +line.getAttribute("y1"), x2 = +line.getAttribute("x2"), y2 = +line.getAttribute("y2");
     type(status, "> course plotted \u00b7 " + full);
@@ -1872,10 +1842,10 @@ drawMap();
     });
   }
   new MutationObserver(function (list) {
-    if (list.some(function (r) { return [].some.call(r.addedNodes, function (n) { return n.classList && n.classList.contains("card"); }); })) { replot(); setTimeout(course, green() ? 750 : 200); }
+    if (list.some(function (r) { return [].some.call(r.addedNodes, function (n) { return n.classList && n.classList.contains("card"); }); })) { replot(); setTimeout(course, 750); }
   }).observe(results, { childList: true });
   // a quicker trace for the arrows and zoom, so the map stays snappy
-  function replot() { if (green()) setTimeout(function () { window.plotMap && plotMap(600); }, 60); }
+  function replot() { setTimeout(function () { window.plotMap && plotMap(600); }, 60); }
   // region buttons, arrows, zoom and the screen button
   document.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button") : null;
@@ -1883,11 +1853,10 @@ drawMap();
     if (b.closest("#regions")) {
       region = "SECTOR: " + b.textContent;
       sector(region);
-      if (green()) setTimeout(function () { window.plotMap && plotMap(); }, 60);
+      setTimeout(function () { window.plotMap && plotMap(); }, 60);
     } else if (/^(west|east|north|south)$/.test(b.id)) { sector("MANUAL SCAN"); replot(); }
     else if (b.id === "zoomIn" || b.id === "zoomOut") { sector("MAGNIFY"); replot(); }
     else if (b.id === "theme") {
-      if (!green()) { lock.hidden = true; svg.classList.remove("tracing"); return; }
       sector(region); follow(false); window.plotMap && plotMap();
     }
   });
@@ -1895,7 +1864,7 @@ drawMap();
   var tries = 0, wait = setInterval(function () {
     if (!svg.querySelector(".dot")) { if (++tries > 80) clearInterval(wait); return; }
     clearInterval(wait);
-    if (green()) setTimeout(function () { sector(region); window.plotMap && plotMap(); }, 250);
+    setTimeout(function () { sector(region); window.plotMap && plotMap(); }, 250);
   }, 250);
 })();
 </script>
@@ -1912,6 +1881,11 @@ drawMap();
   .emb .far { opacity:.45; }
   html.green .emb path { stroke:#33ff66; }
   .emb .depth { opacity:.4; }
+  @media (min-width:1100px) and (min-height:560px) {
+    .c-head .emb { width:112px; margin:14px auto 0; }
+    .c-head #foot p { margin:8px 0; text-align:center; }
+    .c-head #foot .tmenu { text-align:left; }
+  }
 </style>
 </body>
 </html>
