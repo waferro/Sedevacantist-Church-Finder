@@ -100,10 +100,10 @@
   /* Colour: liturgical accent, night/day sky, markers coloured by kind */
   :root { --accent:#b8974a; --church:#e0574d; --school:#e2b23f; --convent:#a58be0; --seminary:#55b98a; --sea:#0d1826; }
   body.v-violet { --accent:#8d62c4; } body.v-red { --accent:#c0433b; } body.v-green { --accent:#3f9a62; } body.v-black { --accent:#77737c; }
-  .scene { width:fit-content; max-width:100%; margin:8px auto 10px; padding:6px 10px; background:#0e1636; }
-  #scene path { stroke:#fbefd0; stroke-width:1.1; }
-  #scene path:first-child { stroke:#a9a6d6; }
-  #scene path.sky { stroke:#ffd469; }
+  .scene { width:fit-content; max-width:100%; margin:8px auto 10px; padding:6px 10px; }
+  #scene path { stroke:#4a3517; stroke-width:1.2; }
+  #scene path:first-child { stroke:#4a3517; }
+  #scene path.sky { stroke:#9a6c00; }
   #scene path.hill { stroke:#e08a6a; }
   h1.vector { border-bottom-color:var(--accent); }
   #map { background-color:var(--sea); }
@@ -150,15 +150,15 @@
 </style>
 <style>
   /* Coloured banner art (colour mode only) */
-  html:not(.green) #scene path.ink-gold { stroke:#ffd469; }
-  html:not(.green) #scene path.ink-fire { stroke:#ff8a3d; }
-  html:not(.green) #scene path.ink-red { stroke:#ef5f52; }
-  html:not(.green) #scene path.ink-wood { stroke:#d99a5b; }
-  html:not(.green) #scene path.ink-stone { stroke:#b9cbe0; }
-  html:not(.green) #scene path.ink-violet { stroke:#b98cff; }
-  html:not(.green) #scene path.ink-rose { stroke:#ff9fc0; }
-  html:not(.green) #scene path.ink-green { stroke:#6fd08c; }
-  html:not(.green) #scene path.ink-white { stroke:#ffffff; }
+  html:not(.green) #scene path.ink-gold { stroke:#9a6c00; }
+  html:not(.green) #scene path.ink-fire { stroke:#c8510a; }
+  html:not(.green) #scene path.ink-red { stroke:#b3261e; }
+  html:not(.green) #scene path.ink-wood { stroke:#8a5418; }
+  html:not(.green) #scene path.ink-stone { stroke:#4c6078; }
+  html:not(.green) #scene path.ink-violet { stroke:#6a3fb0; }
+  html:not(.green) #scene path.ink-rose { stroke:#b0426f; }
+  html:not(.green) #scene path.ink-green { stroke:#1f7a44; }
+  html:not(.green) #scene path.ink-white { stroke:#6e6350; }
   html.green #scene path[class^=ink-] { stroke:#33ff66; }
 </style>
 <style>
@@ -1959,5 +1959,15 @@ drawMap();
     if (!build()) new MutationObserver(function (m, seen) { if (build()) seen.disconnect(); }).observe(page, { childList: true, subtree: true });
   })();
 </script>
+<style>
+  /* Scroll bars: square, outlined, in the screen's ink (computers only; phones draw their own) */
+  :root { --bar:#7a5a12; --bar-bg:#f3ebd6; }
+  :root.green { --bar:#33ff66; --bar-bg:#000; }
+  ::-webkit-scrollbar { width:14px; height:14px; }
+  ::-webkit-scrollbar-track { background:var(--bar-bg); box-shadow:inset 0 0 0 1px var(--bar); }
+  ::-webkit-scrollbar-thumb { background:var(--bar); border:3px solid var(--bar-bg); border-radius:0; min-height:40px; }
+  ::-webkit-scrollbar-corner { background:var(--bar-bg); }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-color:var(--bar) var(--bar-bg); } }
+</style>
 </body>
 </html>

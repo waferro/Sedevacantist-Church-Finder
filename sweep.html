@@ -100,10 +100,10 @@
   /* Colour: liturgical accent, night/day sky, markers coloured by kind */
   :root { --accent:#b8974a; --church:#e0574d; --school:#e2b23f; --convent:#a58be0; --seminary:#55b98a; --sea:#0d1826; }
   body.v-violet { --accent:#8d62c4; } body.v-red { --accent:#c0433b; } body.v-green { --accent:#3f9a62; } body.v-black { --accent:#77737c; }
-  .scene { width:fit-content; max-width:100%; margin:8px auto 10px; padding:6px 10px; background:#0e1636; }
-  #scene path { stroke:#fbefd0; stroke-width:1.1; }
-  #scene path:first-child { stroke:#a9a6d6; }
-  #scene path.sky { stroke:#ffd469; }
+  .scene { width:fit-content; max-width:100%; margin:8px auto 10px; padding:6px 10px; }
+  #scene path { stroke:#4a3517; stroke-width:1.2; }
+  #scene path:first-child { stroke:#4a3517; }
+  #scene path.sky { stroke:#9a6c00; }
   #scene path.hill { stroke:#e08a6a; }
   h1.vector { border-bottom-color:var(--accent); }
   #map { background-color:var(--sea); }
@@ -150,15 +150,15 @@
 </style>
 <style>
   /* Coloured banner art (colour mode only) */
-  html:not(.green) #scene path.ink-gold { stroke:#ffd469; }
-  html:not(.green) #scene path.ink-fire { stroke:#ff8a3d; }
-  html:not(.green) #scene path.ink-red { stroke:#ef5f52; }
-  html:not(.green) #scene path.ink-wood { stroke:#d99a5b; }
-  html:not(.green) #scene path.ink-stone { stroke:#b9cbe0; }
-  html:not(.green) #scene path.ink-violet { stroke:#b98cff; }
-  html:not(.green) #scene path.ink-rose { stroke:#ff9fc0; }
-  html:not(.green) #scene path.ink-green { stroke:#6fd08c; }
-  html:not(.green) #scene path.ink-white { stroke:#ffffff; }
+  html:not(.green) #scene path.ink-gold { stroke:#9a6c00; }
+  html:not(.green) #scene path.ink-fire { stroke:#c8510a; }
+  html:not(.green) #scene path.ink-red { stroke:#b3261e; }
+  html:not(.green) #scene path.ink-wood { stroke:#8a5418; }
+  html:not(.green) #scene path.ink-stone { stroke:#4c6078; }
+  html:not(.green) #scene path.ink-violet { stroke:#6a3fb0; }
+  html:not(.green) #scene path.ink-rose { stroke:#b0426f; }
+  html:not(.green) #scene path.ink-green { stroke:#1f7a44; }
+  html:not(.green) #scene path.ink-white { stroke:#6e6350; }
   html.green #scene path[class^=ink-] { stroke:#33ff66; }
 </style>
 <style>
@@ -774,6 +774,7 @@ function setupMap(svg, project, shape, geo) {
     put(label, here && end && [(here[0] + end[0]) / 2, (here[1] + end[1]) / 2 - 10], 1);
     if (here && end) { line.setAttribute("x1", here[0]); line.setAttribute("y1", here[1]); line.setAttribute("x2", end[0]); line.setAttribute("y2", end[1]); }
     svg.setAttribute("viewBox", "0 0 975 652");               // tells the marker lock to follow
+    document.dispatchEvent(new CustomEvent("radar", { detail: { from: you, to: target } }));
   }
 
   // ---- space and the globe ----
@@ -1818,53 +1819,17 @@ drawMap();
     last = key;
     var full = label.textContent, view = svg.getAttribute("viewBox"), from = null;
     var x1 = +line.getAttribute("x1"), y1 = +line.getAttribute("y1"), x2 = +line.getAttribute("x2"), y2 = +line.getAttribute("y2");
-    if (calm) return type(status, "> course plotted \u00b7 " + full);
+    type(status, "> course plotted \u00b7 " + full);
+    if (calm) return;
     cancelAnimationFrame(flight);
     line.setAttribute("x2", x1); line.setAttribute("y2", y1); label.textContent = "";
-    type(status, "> scanning");
-    scan(x1, y1, x2, y2, view, draw);
-    function draw() { type(status, "> course plotted \u00b7 " + full); flight = requestAnimationFrame(step); }
-    function step(t) {
+    flight = requestAnimationFrame(function step(t) {
       if (svg.getAttribute("viewBox") !== view) return;       // the map moved: it has already redrawn the line
       from = from || t;
       var f = Math.min(1, (t - from) / 900);
       line.setAttribute("x2", x1 + (x2 - x1) * f); line.setAttribute("y2", y1 + (y2 - y1) * f);
       label.textContent = full.slice(0, Math.round(full.length * f));
       if (f < 1) flight = requestAnimationFrame(step);
-    }
-  }
-  // one radar turn around your location, ending on the chapel it found
-  function scan(x, y, tx, ty, view, done) {
-    var NS = "http://www.w3.org/2000/svg", old = svg.querySelector(".sweep");
-    if (old) old.remove();
-    var g = document.createElementNS(NS, "g"), from = null;
-    var r = Math.hypot(tx - x, ty - y), end = Math.atan2(ty - y, tx - x), R = Math.max(60, r);
-    g.setAttribute("class", "sweep"); svg.appendChild(g);
-    function add(tag, o) { var e = document.createElementNS(NS, tag); for (var k in o) e.setAttribute(k, o[k]); g.appendChild(e); return e; }
-    [1 / 3, 2 / 3, 1].forEach(function (k) { add("circle", { cx: x, cy: y, r: R * k, "class": "ring" }); });
-    var trail = [];
-    for (var i = 11; i >= 0; i--) trail[i] = add("path", { "class": i ? "trail" : "arm", opacity: i ? (.32 * (1 - i / 12)).toFixed(3) : 1 });
-    function pt(a) { return (x + R * Math.cos(a)).toFixed(1) + " " + (y + R * Math.sin(a)).toFixed(1); }
-    var blip = add("circle", { cx: tx, cy: ty, r: 0, "class": "blip" });
-    flight = requestAnimationFrame(function turn(t) {
-      if (svg.getAttribute("viewBox") !== view) return g.remove();
-      from = from || t;
-      var f = Math.min(1, (t - from) / 1500), a = end - 2 * Math.PI * (1 - f);
-      trail.forEach(function (p, i) {
-        var b = a - i * .07;
-        p.setAttribute("d", i ? "M" + x + " " + y + "L" + pt(b) + "A" + R + " " + R + " 0 0 0 " + pt(b - .07) + "Z" : "M" + x + " " + y + "L" + pt(a));
-      });
-      if (f < 1) { flight = requestAnimationFrame(turn); return; }
-      // found it: the radar fades while a ring marks the chapel
-      from = null;
-      flight = requestAnimationFrame(function fade(t) {
-        from = from || t;
-        var f = Math.min(1, (t - from) / 450);
-        blip.setAttribute("r", 6 + 20 * f); blip.setAttribute("opacity", 1 - f);
-        [].forEach.call(g.children, function (e) { if (e !== blip) e.style.opacity = (e.getAttribute("opacity") || 1) * (1 - f); });
-        if (f < 1) { flight = requestAnimationFrame(fade); return; }
-        g.remove(); done();
-      });
     });
   }
   new MutationObserver(function (list) {
@@ -1996,17 +1961,53 @@ drawMap();
   })();
 </script>
 <style>
-  /* radar sweep */
-  #map .sweep { pointer-events:none; }
-  #map .sweep .ring, #map .sweep .blip { fill:none; stroke:#1c8a3c; stroke-width:1; vector-effect:non-scaling-stroke; }
-  #map .sweep .ring { stroke-opacity:.45; }
-  #map .sweep .blip { stroke-width:2; }
-  #map .sweep .arm { fill:none; stroke:#1c8a3c; stroke-width:2; vector-effect:non-scaling-stroke; }
-  #map .sweep .trail { fill:#1c8a3c; stroke:none; }
-  html.green #map .sweep .ring, html.green #map .sweep .blip, html.green #map .sweep .arm { stroke:#33ff66; }
-  html.green #map .sweep .trail { fill:#33ff66; }
-  html.light:not(.green) #map .sweep .ring, html.light:not(.green) #map .sweep .blip, html.light:not(.green) #map .sweep .arm { stroke:#9c2f2a; }
-  html.light:not(.green) #map .sweep .trail { fill:#9c2f2a; }
+  /* Scroll bars: square, outlined, in the screen's ink (computers only; phones draw their own) */
+  :root { --bar:#7a5a12; --bar-bg:#f3ebd6; }
+  :root.green { --bar:#33ff66; --bar-bg:#000; }
+  ::-webkit-scrollbar { width:14px; height:14px; }
+  ::-webkit-scrollbar-track { background:var(--bar-bg); box-shadow:inset 0 0 0 1px var(--bar); }
+  ::-webkit-scrollbar-thumb { background:var(--bar); border:3px solid var(--bar-bg); border-radius:0; min-height:40px; }
+  ::-webkit-scrollbar-corner { background:var(--bar-bg); }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-color:var(--bar) var(--bar-bg); } }
 </style>
+<style>
+  #radar { position:absolute; top:6px; left:50%; width:104px; margin-left:-52px; pointer-events:none; fill:none; stroke:#ff1f1f; stroke-width:1.4; }
+  html.light:not(.green) #radar { stroke:#b3261e; }
+  #radar .dim { opacity:.6; }
+</style>
+<script>
+  // The tank radar from Battlezone: four ticks, a V, one line going round, and a blip that flares as the line passes.
+  (function () {
+    var map = document.getElementById("map"), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.id = "radar"; svg.setAttribute("viewBox", "-50 -50 100 100"); svg.setAttribute("aria-hidden", "true");
+    function add(tag, o) { var e = document.createElementNS(NS, tag); for (var k in o) e.setAttribute(k, o[k]); svg.appendChild(e); return e; }
+    add("path", { d: "M0 -47v9M0 38v9M-47 0h9M38 0h9", "stroke-width": 2.4 });
+    add("path", { d: "M-24 -38L0 0L24 -38", "class": "dim" });
+    var arm = add("path", { d: "M0 0V-42" }), blip = add("path", { d: "", "stroke-width": 5, "stroke-linecap": "round", opacity: 0 });
+    map.parentNode.appendChild(svg);
+    var bearing = null, calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.addEventListener("radar", function (e) {
+      var from = e.detail.from, to = e.detail.to;
+      if (!from || !to) return;
+      var R = Math.PI / 180, a = from[1] * R, b = to.lat * R, dl = (to.lon - from[0]) * R;
+      bearing = Math.atan2(Math.sin(dl) * Math.cos(b), Math.cos(a) * Math.sin(b) - Math.sin(a) * Math.cos(b) * Math.cos(dl));
+      // nearer chapels sit nearer the middle
+      var miles = 3959 * Math.acos(Math.min(1, Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos(dl)));
+      var r = Math.max(12, Math.min(36, 12 + miles / 12));
+      var x = (r * Math.sin(bearing)).toFixed(1), y = (-r * Math.cos(bearing)).toFixed(1);
+      blip.setAttribute("d", "M" + x + " " + y + "h.01");
+      if (calm) blip.setAttribute("opacity", 1);
+    });
+    if (calm) return;
+    var TURN = 2 * Math.PI, PERIOD = 1800;
+    requestAnimationFrame(function tick(ms) {
+      requestAnimationFrame(tick);
+      if (!svg.getClientRects().length) return;   // the map page is not showing
+      var at = (ms % PERIOD) / PERIOD * TURN;
+      arm.setAttribute("transform", "rotate(" + (at / TURN * 360).toFixed(1) + ")");
+      if (bearing !== null) blip.setAttribute("opacity", Math.max(.12, 1 - ((at - bearing + 2 * TURN) % TURN) / TURN * 1.25).toFixed(2));
+    });
+  })();
+</script>
 </body>
 </html>
