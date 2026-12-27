@@ -37,6 +37,15 @@
   .card strong { color:var(--g); text-transform:uppercase; }
   a { color:var(--g); }
   [hidden] { display:none; }
+  .card button.q { width:28px; height:28px; padding:0; margin:0 0 0 10px; border-radius:50%; letter-spacing:0; vertical-align:middle; }
+  #filters { margin-top:14px; border:1px solid var(--line); padding:0 12px; }
+  #filters summary { cursor:pointer; padding:10px 0; color:var(--g); font-weight:bold; text-transform:uppercase; letter-spacing:.1em; list-style:none; }
+  #filters summary::-webkit-details-marker { display:none; }
+  #filters summary::after { content:" +"; }
+  #filters[open] summary::after { content:" -"; }
+  #filters fieldset { margin:2px 0 12px; }
+  #filters .flabel { margin:4px 0; }
+  .card .ahead { border:1px dashed currentColor; border-left:6px solid currentColor; padding:6px 10px; color:var(--g); }
   fieldset { border:0; padding:0; margin:14px 0 0; display:flex; flex-wrap:wrap; gap:6px 16px; }
   fieldset input { -webkit-appearance:none; appearance:none; width:18px; height:18px; padding:0; margin:0 8px 0 0; vertical-align:-3px;
                    border:1px solid var(--g); border-radius:0; background:#000 center / 100% 100% no-repeat; cursor:pointer; }
@@ -238,20 +247,26 @@
 </div>
 <div class="c-find tbox" data-t="FIND A CHAPEL">
   <p class="muted">Find sedevacantist chapels, schools, convents and seminaries around the world.</p>
+  <details id="filters">
+  <summary><span id="fsum">Filters: showing all</span></summary>
+  <p class="muted flabel">Places</p>
   <fieldset id="types" aria-label="Show these places">
     <label><input type="checkbox" value="church" checked>Churches and chapels</label>
     <label><input type="checkbox" value="school" checked>Schools</label>
     <label><input type="checkbox" value="convent" checked>Convents</label>
     <label><input type="checkbox" value="seminary" checked>Seminaries</label>
   </fieldset>
+  <p class="muted flabel">Groups</p>
   <fieldset id="groups" aria-label="Show these groups">
     <label><input type="checkbox" value="CMRI" checked>CMRI</label>
     <label><input type="checkbox" value="RCI" checked>RCI</label>
     <label><input type="checkbox" value="SSPV" checked>SSPV</label>
     <label><input type="checkbox" value="SGG" checked>SGG</label>
     <label><input type="checkbox" value="IMBC" checked>IMBC</label>
+    <label><input type="checkbox" value="SST" checked>SST</label>
     <label><input type="checkbox" value="Other" checked>Other</label>
   </fieldset>
+  </details>
   <form id="searchForm">
     <input id="query" aria-label="ZIP code or address" placeholder="ZIP OR ADDRESS" required><i class="cur" aria-hidden="true"></i>
     <button>Find closest</button>
@@ -423,13 +438,38 @@ function dial(c) {
   return !c.country && digits.length === 10 ? "+1" + digits : digits;
 }
 
+// Reasons to phone or write before making the trip
+function callAhead(c) {
+  var m = c.mass || "", all = m + " " + (c.note || ""), why = [];
+  if (c.noStreet || (!c.country && !/\d.*,.*,/.test(c.address)) || /call for address/i.test(c.address)) why.push("no street address is published, so ask for directions");
+  if (/\b(1st|2nd|3rd|4th|first|second|third|fourth|selected)\b[^;.]*\b(sunday|saturday)|\bonce\b|\btwice\b|a month|every (other|two|few|\d)|occasional|times a year|as announced/i.test(m)) why.push("Mass is not every week");
+  if (/confirm|disagree|under review|check (dates|times)|time varies|usually|sometimes/i.test(all)) why.push("details may change");
+  else if (/call|contact|ask for|see (the|website)|bulletin/i.test(m)) why.push("times are given on request");
+  else if (!m && typesOf(c).indexOf("church") > -1) why.push("no Mass times are listed");
+  if (!why.length) return "";
+  var lead = c.phone ? "Call ahead" : c.email ? "Email ahead" : "Check before you go";
+  return lead + ": " + why.join("; ") + ".";
+}
+
 function churchCard(box, c, label, best) {
   var card = add(box, "div", "", best ? "card best" : "card");
   add(card, "p", label, "muted");
   add(card, "strong", c.name);
+  var warn = callAhead(c), why = null;
+  if (warn) {   // a "?" beside the name; tapping it shows the reason
+    var q = add(card, "button", "?", "q");
+    q.type = "button";
+    q.setAttribute("aria-label", "Why you should check before visiting");
+    q.setAttribute("aria-expanded", "false");
+    why = add(card, "p", warn, "ahead");
+    why.hidden = true;
+    q.addEventListener("click", function () {
+      why.hidden = !why.hidden;
+      q.setAttribute("aria-expanded", String(!why.hidden));
+    });
+  }
   add(card, "p", typesOf(c).map(function (t) { return LABELS[t]; }).join(", ") + " | " + groupsOf(c).join(", "), "muted");
   add(card, "p", c.address);
-  if (c.noStreet || (!c.country && !/\d.*,.*,/.test(c.address))) add(card, "p", "Street address not published. Please contact them for directions.");
   if (c.mass) add(card, "p", "Mass: " + c.mass);
   if (c.phone) {
     var line = add(card, "p", "Phone: ");
@@ -556,12 +596,18 @@ function findDrives(here, list) {
     });
 }
 
+// A place with Sunday Mass and no reason for a "?"
+function weekly(c) { return typesOf(c).indexOf("church") > -1 && /sunday/i.test(c.mass || "") && !callAhead(c); }
+
 function show(here) {
   lastHere = here;
   var mine = ++showing, from = here.lat + "," + here.lon;
   if (from !== driveFrom) { drives = new Map(); driveFrom = from; }
   // Road routes are checked for the 15 places nearest in a straight line
   var nearby = shown().sort(function (a, b) { return miles(here, a) - miles(here, b); }).slice(0, 15);
+  // also look up the nearest weekly Mass, even if it is farther than those
+  var steady = shown().filter(weekly).sort(function (a, b) { return miles(here, a) - miles(here, b); }).slice(0, 3);
+  steady.forEach(function (c) { if (nearby.indexOf(c) < 0) nearby.push(c); });
   var need = nearby.filter(function (c) { return !drives.has(c); });
   if (!need.length) return results(nearby);
   el("status").textContent = "Checking driving distances...";
@@ -585,12 +631,18 @@ function results(nearby) {
   // Places with no road route are compared by straight-line distance
   function far(c) { return drives.has(c) ? drives.get(c).miles : miles(lastHere, c); }
   var sorted = nearby.slice().sort(function (a, b) { return far(a) - far(b); }).slice(0, 3);
+  // If the closest one has a "?", put the closest weekly Sunday Mass right under it
+  var steady = null;
+  if (sorted.length && callAhead(sorted[0])) {
+    steady = nearby.filter(weekly).sort(function (a, b) { return far(a) - far(b); })[0] || null;
+    if (steady) sorted = [sorted[0], steady].concat(sorted.filter(function (c) { return c !== sorted[0] && c !== steady; })).slice(0, 3);
+  }
   el("status").textContent = routed.length || !nearby.length ? "Your location is the solid dot on the map."
     : "Driving distances aren't available right now, so these are straight-line distances.";
   if (mapApi) mapApi.range(lastHere, sorted[0] && { church: sorted[0] });
   if (!sorted.length) { add(box, "p", "No locations match. Try ticking more boxes above."); return; }
   sorted.forEach(function (c, i) {
-    var card = churchCard(box, c, i === 0 ? "Closest to you" : "Also nearby", i === 0);
+    var card = churchCard(box, c, i === 0 ? "Closest to you" : c === steady ? "Closest with weekly Sunday Mass" : "Also nearby", i === 0);
     add(card, "p", distanceText(c) + " Please call to confirm times.", "muted");
   });
 }
@@ -639,8 +691,14 @@ function filterDots() {
     if (type) { c.dot.setAttribute("d", SHAPES[type]); c.dot.setAttribute("data-type", type); }
   });
 }
+function filterSummary() {
+  var off = document.querySelectorAll("#filters input:not(:checked)").length;
+  el("fsum").textContent = off ? "Filters: " + off + " turned off" : "Filters: showing all";
+}
+filterSummary();   // some browsers keep old ticks after a reload
 ["types", "groups"].forEach(function (id) {
   el(id).addEventListener("change", function () {
+    filterSummary();
     filterDots();
     if (picked && shown().indexOf(picked) < 0) { picked = null; el("picked").textContent = ""; if (mapApi) mapApi.place(); }
     if (lastHere) show(lastHere);
@@ -1419,7 +1477,7 @@ drawMap();
     var SERVO_IN = SOUNDS.servo(true), SERVO_OUT = SOUNDS.servo(false);
     SOUNDS.zoomIn = SERVO_IN; SOUNDS.zoomOut = SERVO_OUT;
     document.addEventListener("click", function (e) {
-      var hit = e.target.closest ? e.target.closest("button, a, .dot, fieldset input") : null;
+      var hit = e.target.closest ? e.target.closest("button, a, summary, .dot, fieldset input") : null;
       if (!hit) return;
       if (!root.classList.contains("green")) { humStop(); return; }
       if (hit.classList.contains("dot")) play("target");
