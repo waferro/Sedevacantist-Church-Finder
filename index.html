@@ -75,7 +75,7 @@
   .key svg { width:14px; height:14px; vertical-align:-2px; margin-right:5px; fill:none; stroke:var(--g); stroke-width:2; }
   .links { margin-top:24px; }
   /* Vector arcade look */
-  #scene { display:block; height:104px; width:auto; max-width:100%; }
+  #scene { display:block; height:clamp(140px, 22vh, 180px); width:auto; max-width:100%; }
   #scene path { fill:none; stroke-linejoin:miter; vector-effect:non-scaling-stroke; }
   h1.vector { padding:14px 0; margin:0 0 10px; line-height:0; }
   h1.vector svg { display:block; width:80%; margin:0 auto; height:auto; fill:none; stroke-width:.55; stroke-linecap:square; }
@@ -1405,22 +1405,32 @@ drawMap();
   // Wide scenes turn less, so they can stay large
   var sway = { christmas: 0.16, epiphany: 0.18, saints: 0.18, candlemas: 0.25, souls: 0.22, ascension: 0.25, apostles: 0.3, joseph: 0.3 }[now.name] || 0.42;
 
-  // One still drawing, turned to an angle, with the picture cropped to fit it
+  // The drawing sits at an angle and sways slowly; the picture is cropped to hold the whole sway
   (function () {
     var spins = { advent: 1, lent: 1, king: 1 };
-    var turn = spins[now.name] ? 0.5 : (scene[2] || 0) + sway * 0.8;
-    layers.forEach(function (l) { l[1].setAttribute("d", view3d(turn, l[0])); });
+    var base = spins[now.name] ? 0.5 : (scene[2] || 0) + sway * 0.55, swing = Math.min(0.22, sway * 0.6);
+    var born = now.name === "christmas" || now.name === "epiphany";
+    var sx = scene[0] + (142 - scene[0]), sy = 18;
+    function frame(t) {
+      var turn = base + swing * Math.sin(t * 0.7);
+      layers.forEach(function (l) { l[1].setAttribute("d", view3d(turn, l[0])); });
+      if (born) moving.setAttribute("d", star(sx, sy, 11 * (1 + 0.15 * Math.sin(t * 2))) + "M" + sx + " " + (sy + 13) + "v3");
+    }
     var xs = [], ys = [];
     function take(x, y) { xs.push(x); ys.push(y); }
-    view3d(turn).split(/[MLZ]/).forEach(function (pair) { if (pair) { var p = pair.split(" "); take(+p[0], +p[1]); } });
-    if (now.name === "christmas" || now.name === "epiphany") {   // the star of Bethlehem over the stable
-      var sx = scene[0] + (142 - scene[0]), sy = 18;
-      moving.setAttribute("d", star(sx, sy, 11) + "M" + sx + " " + (sy + 13) + "v3");
-      take(sx - 11, sy - 11); take(sx + 11, sy + 16);
-    }
+    for (var k = -4; k <= 4; k++)
+      view3d(base + swing * k / 4).split(/[MLZ]/).forEach(function (pair) { if (pair) { var p = pair.split(" "); take(+p[0], +p[1]); } });
+    if (born) { take(sx - 13, sy - 13); take(sx + 13, sy + 16); }
     var x = Math.min.apply(null, xs) - 6, y = Math.min.apply(null, ys) - 6;
     var w = Math.max.apply(null, xs) + 6 - x, h = Math.max.apply(null, ys) + 6 - y;
     svg.setAttribute("viewBox", x + " " + y + " " + w + " " + h);
+    frame(0);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var last = 0;
+    requestAnimationFrame(function tick(ms) {
+      if (ms - last > 33 && svg.getClientRects().length) { last = ms; frame(ms / 1000); }   // only while on screen
+      requestAnimationFrame(tick);
+    });
   })();
   // the colour of the season or feast, as the vestments would be
   var vestment = { advent: "violet", lent: "violet", passion: "violet", pentecost: "red", apostles: "red", ordinary: "green", souls: "black" }[now.name] || "white";
@@ -1883,5 +1893,57 @@ drawMap();
   /* Green screen: the title stands out in 3D, a solid offset with no glow */
   html.green h1.vector svg.t-slant { overflow:visible; filter:drop-shadow(1px 1px 0 #1c8a3c) drop-shadow(1px 1px 0 #1c8a3c) drop-shadow(1.5px 1.5px 0 #0f4a21) drop-shadow(1.5px 1.5px 0 #0f4a21); }
 </style>
+<style>
+  #cal .cal-nav input[type=date] { display:none; }
+  #cal .cal-nav .jump { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:46px; padding:8px 12px; background:transparent; color:var(--g); border:1px solid var(--line); }
+  #cal .jump svg { width:22px; height:22px; fill:none; stroke:var(--g); stroke-width:1.4; }
+  #cal .jump-panel { grid-column:1 / -1; border:2px solid var(--g); padding:10px; }
+  #cal .jump-panel[hidden] { display:none; }
+  #cal .jump-year { display:grid; grid-template-columns:1fr 2fr 1fr; align-items:center; text-align:center; gap:8px; color:var(--g); font-weight:bold; letter-spacing:.25em; }
+  #cal .jump-months { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px; }
+  #cal .jump-panel button { padding:9px 2px; background:transparent; color:var(--g); border:1px solid var(--line); }
+  #cal .jump-panel button[aria-pressed=true] { background:var(--g); color:#000; }
+  html.light:not(.green) #cal .jump-panel button[aria-pressed=true] { color:#fbf6e8; }
+</style>
+<script>
+  // "Go to a month" picker in the site's own style. It hands the date to the calendar's hidden date field.
+  (function () {
+    var page = document.getElementById("cal"), MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+    function build() {
+      var pick = page.querySelector(".cal-nav input[type=date]");
+      if (!pick || page.querySelector(".jump")) return !!pick;
+      function make(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (tag === "button") e.type = "button"; return e; }
+      var open = make("button", "jump"), panel = make("div", "jump-panel"), top = make("div", "jump-year"), grid = make("div", "jump-months"), year;
+      open.innerHTML = '<span>Pick a month</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM3 10h18M8 2v5M16 2v5M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg>';
+      open.setAttribute("aria-expanded", "false"); panel.hidden = true;
+      var prev = make("button", "", "\u2039"), title = make("span"), next = make("button", "", "\u203a");
+      prev.setAttribute("aria-label", "Earlier year"); next.setAttribute("aria-label", "Later year");
+      top.append(prev, title, next); panel.append(top, grid);
+      function shown() { var p = (pick.value || "").split("-"), t = new Date(); return p.length === 3 ? [+p[0], +p[1] - 1] : [t.getFullYear(), t.getMonth()]; }
+      function close() { panel.hidden = true; open.setAttribute("aria-expanded", "false"); }
+      function draw() {
+        var at = shown(); title.textContent = year; grid.textContent = "";
+        MONTHS.forEach(function (name, i) {
+          var b = make("button", "", name);
+          b.setAttribute("aria-pressed", year === at[0] && i === at[1]);
+          b.addEventListener("click", function () {
+            pick.value = year + "-" + (i < 9 ? "0" : "") + (i + 1) + "-01";
+            pick.dispatchEvent(new Event("change")); close();
+          });
+          grid.appendChild(b);
+        });
+      }
+      open.addEventListener("click", function () {
+        if (!panel.hidden) return close();
+        year = shown()[0]; draw(); panel.hidden = false; open.setAttribute("aria-expanded", "true");
+      });
+      prev.addEventListener("click", function () { year = Math.max(1583, year - 1); draw(); });
+      next.addEventListener("click", function () { year = Math.min(9999, year + 1); draw(); });
+      pick.after(open, panel);
+      return true;
+    }
+    if (!build()) new MutationObserver(function (m, seen) { if (build()) seen.disconnect(); }).observe(page, { childList: true, subtree: true });
+  })();
+</script>
 </body>
 </html>
