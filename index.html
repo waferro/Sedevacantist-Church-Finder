@@ -1304,58 +1304,142 @@ drawMap();
   })();
 </script>
 <script>
-  // Soft arcade sounds, only in green mode. Made in code, so there are no audio files.
+  // Green mode sounds: an old deep-space ship computer. All made in code, so there are no audio files.
   (function () {
-    var root = document.documentElement, mute = document.getElementById("mute"), ctx, muted = false;
-    try { muted = localStorage.getItem("muted") === "1"; } catch (e) {}
-    function label() { mute.textContent = muted ? "Sound: off" : "Sound: on"; }
-    // Plays a run of flat square-wave beeps, one after another, like an early home computer
-    function beeps(notes, step) {
+    var root = document.documentElement, mute = document.getElementById("mute"), ctx, noiseBuf, hum = null, mode = "on";
+    try { mode = localStorage.getItem("sound") || (localStorage.getItem("muted") === "1" ? "off" : "on"); } catch (e) {}
+    var NAMES = { on: "Sound: on", hum: "Sound: ambience", off: "Sound: off" };
+    if (!NAMES[mode]) mode = "on";
+    function label() { mute.textContent = NAMES[mode]; }
+    function allowed() { return mode !== "off" && root.classList.contains("green"); }
+
+    // ---- the parts ----
+    function tone(t, hz, len, vol, type, to) {          // one beep; "to" makes it slide
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || "square";
+      o.frequency.setValueAtTime(hz, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.003);
+      g.gain.setValueAtTime(vol, t + len * 0.7);
+      g.gain.linearRampToValueAtTime(0, t + len);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + len + 0.02);
+    }
+    function tick(t, pitch, vol, len) {                 // a short burst of static: a key, a print head, a relay
+      if (!noiseBuf) {
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
+        var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noiseBuf; f.type = "bandpass"; f.frequency.value = pitch; f.Q.value = 4;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+      s.connect(f); f.connect(g); g.connect(ctx.destination);
+      s.start(t, Math.random() * 0.3); s.stop(t + len + 0.01);
+    }
+    function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+    function print(t, n) {                              // text clattering onto the screen
+      for (var i = 0; i < n; i++) { tick(t + i * 0.045, pick([2600, 3100, 3600]), 0.16, 0.022); tone(t + i * 0.045, pick([1480, 1760, 1975]), 0.016, 0.012); }
+      return t + n * 0.045;
+    }
+    function chatter(t, n) {                            // the computer thinking
+      for (var i = 0; i < n; i++) tone(t + i * 0.05, pick([620, 830, 990, 1240, 1660, 2100, 2480]), 0.035, 0.022);
+      return t + n * 0.05;
+    }
+    var SOUNDS = {
+      key:    function (t) { tick(t, pick([1800, 2200, 2700]), 0.22, 0.03); tone(t, 180, 0.02, 0.02); },
+      blip:   function (t) { tick(t, 2400, 0.18, 0.02); tone(t + 0.01, pick([880, 932, 988]), 0.06, 0.028); },
+      relay:  function (t) { tick(t, 700, 0.4, 0.05); tick(t + 0.07, 1100, 0.3, 0.04); print(t + 0.13, 22); },
+      servo:  function (up) { return function (t) { tick(t, 900, 0.25, 0.03); tone(t, up ? 140 : 340, 0.22, 0.02, "sawtooth", up ? 340 : 140); }; },
+      step:   function (t) { tick(t, 1300, 0.3, 0.035); tone(t + 0.02, 520, 0.03, 0.025); },
+      target: function (t) { tone(t, 1900, 0.04, 0.025); tone(t + 0.09, 1900, 0.04, 0.025); tone(t + 0.18, 2530, 0.11, 0.025); print(t + 0.32, 9); },
+      search: function (t) { tick(t, 600, 0.4, 0.06); chatter(t + 0.08, 16); },
+      found:  function (t) { var e = print(t, 14); tone(e + 0.08, 1047, 0.16, 0.035); tone(e + 0.28, 1568, 0.3, 0.035); },
+      power:  function (t) { tick(t, 400, 0.5, 0.09); tone(t + 0.05, 55, 0.7, 0.06, "sawtooth", 220); chatter(t + 0.45, 12); print(t + 1.1, 8); },
+      sonar:  function (t) { tone(t, 1175, 0.5, 0.03, "sine"); tone(t + 0.02, 1180, 0.6, 0.012, "sine"); }
+    };
+
+    // ---- "deep space": engines that slowly throb, air in the vents, a far-off signal now and then ----
+    function humStart() {
+      if (hum || mode !== "hum" || !allowed() || !ctx) return;
+      var t = ctx.currentTime, out = ctx.createGain(), sources = [];
+      out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(1, t + 2.5); out.connect(ctx.destination);
+      function chain(src, type, hz, vol) {
+        var f = ctx.createBiquadFilter(), g = ctx.createGain();
+        f.type = type; f.frequency.value = hz; g.gain.value = vol;
+        src.connect(f); f.connect(g); g.connect(out); src.start(); sources.push(src);
+        return { filter: f, gain: g };
+      }
+      function swell(param, rate, depth) {             // slow rise and fall
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = rate; g.gain.value = depth; o.connect(g); g.connect(param); o.start(); sources.push(o);
+      }
+      [41, 41.7, 82.6].forEach(function (hz) {
+        var o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz;
+        swell(chain(o, "lowpass", 170, 0.028).gain.gain, 0.45, 0.012);
+      });
+      var len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      var air = ctx.createBufferSource(); air.buffer = buf; air.loop = true;
+      swell(chain(air, "bandpass", 480, 0.014).filter.frequency, 0.07, 220);
+      var signal = setInterval(function () {
+        if (!hum || Math.random() < 0.4) return;
+        var now = ctx.currentTime + 0.05, hz = pick([1320, 1568, 1760]);
+        tone(now, hz, 0.12, 0.007, "sine"); tone(now + 0.35, hz, 0.25, 0.003, "sine");
+      }, 7000);
+      hum = { sources: sources, gain: out, signal: signal };
+    }
+    function humStop() {
+      if (!hum) return;
+      var h = hum; hum = null; clearInterval(h.signal);
+      try { h.gain.disconnect(); h.sources.forEach(function (o) { o.stop(); }); } catch (e) {}
+    }
+
+    function play(name) {
       var Audio = window.AudioContext || window.webkitAudioContext;
-      if (muted || !Audio || !root.classList.contains("green")) return;
+      if (!allowed() || !Audio) return;
       // Phones can leave sound "interrupted" after a call or an app switch: start over if so
       if (ctx && (ctx.state === "closed" || ctx.state === "interrupted")) drop();
       ctx = ctx || new Audio();
       var mine = ctx;
-      function play() {
-        var t = mine.currentTime + 0.05, o = mine.createOscillator(), g = mine.createGain();   // a short head start, so the first note isn't lost
-        o.type = "square";
-        g.gain.setValueAtTime(0, mine.currentTime);
-        notes.forEach(function (hz, i) {
-          o.frequency.setValueAtTime(hz || 440, t + i * step);
-          g.gain.setValueAtTime(hz ? 0.035 : 0, t + i * step);      // a 0 is a short silence
-        });
-        g.gain.setValueAtTime(0, t + notes.length * step);
-        o.connect(g); g.connect(mine.destination);
-        o.start(t); o.stop(t + notes.length * step + 0.02);
-      }
-      // Wait until the sound system is awake before playing
-      if (mine.state === "running") play();
-      else mine.resume().then(play, drop);
+      function go() { if (mine !== ctx) return; SOUNDS[name](mine.currentTime + 0.05); humStart(); }
+      if (mine.state === "running") go(); else mine.resume().then(go, drop);
     }
     function drop() {
+      humStop(); noiseBuf = null;
       if (ctx && ctx.state !== "closed") ctx.close();
       ctx = null;
     }
-    // Leaving the page or app can silently break sound, so build it fresh on the next tap
     document.addEventListener("visibilitychange", function () { if (document.hidden) drop(); });
     window.addEventListener("pageshow", function (e) { if (e.persisted) drop(); });
     mute.addEventListener("click", function () {
-      muted = !muted;
-      try { localStorage.setItem("muted", muted ? "1" : "0"); } catch (e) {}
+      mode = { on: "hum", hum: "off", off: "on" }[mode];
+      try { localStorage.setItem("sound", mode); } catch (e) {}
       label();
+      if (mode !== "hum") humStop();
     });
+    var SERVO_IN = SOUNDS.servo(true), SERVO_OUT = SOUNDS.servo(false);
+    SOUNDS.zoomIn = SERVO_IN; SOUNDS.zoomOut = SERVO_OUT;
     document.addEventListener("click", function (e) {
       var hit = e.target.closest ? e.target.closest("button, a, .dot, fieldset input") : null;
       if (!hit) return;
-      if (hit.classList.contains("dot")) beeps([660, 990, 1320, 1980], 0.03);   // picking a marker: a quick climbing chirp
-      else beeps([880], 0.035);                                              // everything else: a key beep
+      if (!root.classList.contains("green")) { humStop(); return; }
+      if (hit.classList.contains("dot")) play("target");
+      else if (hit.id === "theme") play("power");
+      else if (hit.id === "zoomIn") play("zoomIn");
+      else if (hit.id === "zoomOut") play("zoomOut");
+      else if (/^(west|east|north|south)$/.test(hit.id)) play("step");
+      else if (hit.closest("#regions")) play("relay");
+      else if (hit.id === "locate" || hit.closest("#searchForm")) play("search");
+      else if (hit.closest(".tmenu")) play("sonar");
+      else play("blip");
     });
-    // two notes when search results appear
+    document.addEventListener("keydown", function (e) {
+      if (e.target.matches && e.target.matches("textarea, input:not([type=checkbox])") && (e.key.length === 1 || e.key === "Backspace")) play("key");
+    });
     var results = document.getElementById("results"), had = false;
     new MutationObserver(function () {
       var has = !!results.querySelector(".card");
-      if (has && !had) beeps([1047, 0, 1047, 0, 1568, 1319, 2093, 2093], 0.055);   // "found it"
+      if (has && !had) play("found");
       had = has;
     }).observe(results, { childList: true, subtree: true });
     label();
@@ -1403,7 +1487,7 @@ drawMap();
   function collect() {
     layers = ["country", "border", "lake"].map(function (name) {
       var all = [].slice.call(svg.querySelectorAll("path." + name));
-      return { name: name, sample: all[0], parts: all.map(function (p) { return { path: new Path2D(p.getAttribute("d")), box: p.getBBox() }; }) };
+      return { name: name, sample: all[0], parts: all.map(function (p) { return { path: new Path2D(p.getAttribute("d")), box: p.getBBox(), len: p.getTotalLength ? p.getTotalLength() : 0 }; }) };
     });
     box.classList.add("on"); svg.classList.add("oncanvas");
     colours();
@@ -1416,7 +1500,7 @@ drawMap();
   // redrawn only when the map stops. While you drag, both are just slid: nothing is redrawn.
   var done = null, timer = 0, EDGE = 0, backFor = 0, stale = false;
   function view() { return svg.getAttribute("viewBox").split(" ").map(Number); }
-  function draw(c, k, x, y, x2, y2, line) {
+  function draw(c, k, x, y, x2, y2, line, part) {
     [-975, 0, 975].forEach(function (off) {
       if (x2 < off || x > off + 975) return;
       c.setTransform(k, 0, 0, k, (off - x) * k, -y * k);
@@ -1426,7 +1510,8 @@ drawMap();
         l.parts.forEach(function (q) {
           var b = q.box;
           if (b.x + off > x2 || b.x + b.width + off < x || b.y > y2 || b.y + b.height < y) return;   // off screen
-          if (l.name === "lake") c.fill(q.path);
+          c.setLineDash(part < 1 ? [q.len * part, q.len + 1] : []);
+          if (l.name === "lake" && !(part < 1)) c.fill(q.path);
           c.stroke(q.path);
         });
       });
@@ -1449,7 +1534,9 @@ drawMap();
     var r = window.devicePixelRatio || 1, snap = function (n) { return Math.round(n * r) / r; };   // whole screen pixels stay crisp
     cv.style.transform = "translate(" + snap((done.x - v[0]) * k) + "px," + snap((done.y - v[1]) * k) + "px) scale(" + (done.w / v[2]) + ")";
   }
-  function paint() {
+  var plot = 0;
+  function paint(part) {
+    if (part === undefined) { cancelAnimationFrame(plot); svg.classList.remove("tracing"); part = 1; }
     clearTimeout(timer);
     if (!layers) return;
     var v = view(), w = svg.clientWidth, h = svg.clientHeight, d = ratio();
@@ -1463,15 +1550,28 @@ drawMap();
     var k = w * d / v[2], x = v[0] - v[2] * EDGE, y = v[1] - v[3] * EDGE;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = getComputedStyle(box).backgroundColor; ctx.fillRect(0, 0, cv.width, cv.height);   // hides the back picture
-    draw(ctx, k, x, y, x + v[2] * (1 + 2 * EDGE), y + v[3] * (1 + 2 * EDGE), d);
+    draw(ctx, k, x, y, x + v[2] * (1 + 2 * EDGE), y + v[3] * (1 + 2 * EDGE), d, part);
     done = { x: x, y: y, w: v[2] };
     slide();
   }
   function follow() { paint(); }
+  // green mode: the coastlines trace themselves in, like a pen plotter
+  window.plotMap = function () {
+    if (!layers || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    cancelAnimationFrame(plot);
+    var from = null;
+    svg.classList.add("tracing");
+    paint(0);
+    plot = requestAnimationFrame(function step(t) {
+      from = from || t;
+      var f = Math.min(1, (t - from) / 1200);
+      if (f < 1) { paint(f); plot = requestAnimationFrame(step); } else paint();
+    });
+  };
   function refresh() { paintBack(); paint(); }
   // sharpen as soon as the finger or mouse lets go
   ["pointerup", "pointercancel"].forEach(function (type) {
-    window.addEventListener(type, function () { if (stale) requestAnimationFrame(paint); });
+    window.addEventListener(type, function () { if (stale) requestAnimationFrame(function () { paint(); }); });
   });
   new MutationObserver(follow).observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
   new MutationObserver(function () { if (!layers && svg.querySelector("path.dot")) { collect(); refresh(); } }).observe(document.getElementById("mapNote"), { childList: true, characterData: true, subtree: true });
@@ -1653,5 +1753,118 @@ drawMap();
   html.light:not(.green) .cal-ic-meat { stroke:#1d6398; } html.light:not(.green) .cal-ic-fast { stroke:#5f42a8; } html.light:not(.green) .cal-ic-ember { stroke:#a84e00; }
   html.light:not(.green) .cal-ic-holy { stroke:#b3261e; } html.light:not(.green) .cal-ic-feast { stroke:#76580f; }
 </style>
+<style>
+  /* Green mode map: plotter, status line, plotted course and marker lock */
+  #map.tracing .dot, #map.tracing .range, #map.tracing .label, #map.tracing .you { opacity:0; }
+  .gm { position:absolute; pointer-events:none; color:#33ff66; font:bold 11px/1.3 "Courier New", monospace; text-transform:uppercase; white-space:nowrap; }
+  html:not(.green) .gm { display:none; }
+  .gm-status { left:5px; bottom:5px; max-width:calc(100% - 10px); overflow:hidden; background:#000; padding:1px 4px; }
+  .gm-status:empty { display:none; }
+  .gm-lock { width:26px; height:26px; margin:-13px 0 0 -13px; }
+  .gm-lock i { position:absolute; width:7px; height:7px; border:0 solid #33ff66; }
+  .gm-lock i:nth-child(1) { left:0; top:0; border-left-width:2px; border-top-width:2px; }
+  .gm-lock i:nth-child(2) { right:0; top:0; border-right-width:2px; border-top-width:2px; }
+  .gm-lock i:nth-child(3) { left:0; bottom:0; border-left-width:2px; border-bottom-width:2px; }
+  .gm-lock i:nth-child(4) { right:0; bottom:0; border-right-width:2px; border-bottom-width:2px; }
+  .gm-lock.closing { animation:lock .45s steps(6); }
+  @keyframes lock { from { transform:scale(3.2); } }
+  .gm-lock span { position:absolute; top:28px; left:0; background:#000; padding:0 3px; }
+  .gm-lock span:empty { display:none; }
+  .gm-lock.right span { left:auto; right:0; }
+  .gm-lock.above span { top:auto; bottom:28px; }
+  @media (prefers-reduced-motion: reduce) { .gm-lock.closing { animation:none; } }
+</style>
+<script>
+(function () {
+  var root = document.documentElement, svg = document.getElementById("map"), box = svg.parentNode, results = document.getElementById("results");
+  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function green() { return root.classList.contains("green"); }
+  function make(cls) { var e = document.createElement("div"); e.className = "gm " + cls; e.setAttribute("aria-hidden", "true"); box.appendChild(e); return e; }
+  var status = make("gm-status"), lock = make("gm-lock"), name = document.createElement("span");
+  for (var i = 0; i < 4; i++) lock.appendChild(document.createElement("i"));
+  lock.appendChild(name); lock.hidden = true;
+  // text arrives a letter at a time
+  function type(node, text) {
+    clearInterval(node.typing);
+    if (calm) { node.textContent = text; return; }
+    var n = 0;
+    node.textContent = "";
+    node.typing = setInterval(function () { node.textContent = text.slice(0, ++n); if (n >= text.length) clearInterval(node.typing); }, 24);
+  }
+  function inView() {
+    var v = svg.getAttribute("viewBox").split(" ").map(Number);
+    return [].filter.call(svg.querySelectorAll(".dot"), function (d) {
+      var m = /translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)/.exec(d.getAttribute("transform") || "");
+      return d.style.display !== "none" && m && +m[1] >= v[0] && +m[1] <= v[0] + v[2] && +m[2] >= v[1] && +m[2] <= v[1] + v[3];
+    }).length;
+  }
+  function sector(label) {
+    setTimeout(function () { if (green()) { var n = inView(); type(status, "> " + label + " \u00b7 " + n + (n === 1 ? " site" : " sites")); } }, 120);
+  }
+  var region = "SECTOR: USA";
+  // marker lock: brackets close in on the chosen chapel and its name prints under them
+  function follow(fresh) {
+    var dot = svg.querySelector(".dot.on");
+    if (!green() || !dot || dot.style.display === "none") { lock.hidden = true; return; }
+    var d = dot.getBoundingClientRect(), m = box.getBoundingClientRect(), x = d.left + d.width / 2 - m.left, y = d.top + d.height / 2 - m.top;
+    lock.hidden = x < 0 || y < 0 || x > m.width || y > m.height;
+    lock.style.left = x + "px"; lock.style.top = y + "px";
+    lock.classList.toggle("right", x > m.width / 2);
+    lock.classList.toggle("above", y > m.height * 0.65);
+    if (!fresh) return;
+    var text = dot.getAttribute("aria-label");
+    if (text.length > 26) text = text.slice(0, 25) + "\u2026";
+    type(name, text);
+    lock.classList.remove("closing"); void lock.offsetWidth; lock.classList.add("closing");
+  }
+  new MutationObserver(function () { setTimeout(function () { follow(false); }, 60); }).observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
+  if (window.ResizeObserver) new ResizeObserver(function () { follow(false); }).observe(svg);
+  svg.addEventListener("click", function (e) { if (e.target.classList && e.target.classList.contains("dot")) follow(true); });
+  svg.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") follow(true); });
+  // plotted course: after a search the line draws out to the closest chapel
+  var flight = 0;
+  function course() {
+    var line = svg.querySelector("line.range"), label = svg.querySelector("text.label");
+    if (!green() || !line || line.style.display === "none") return;
+    var full = label.textContent, view = svg.getAttribute("viewBox"), from = null;
+    var x1 = +line.getAttribute("x1"), y1 = +line.getAttribute("y1"), x2 = +line.getAttribute("x2"), y2 = +line.getAttribute("y2");
+    type(status, "> course plotted \u00b7 " + full);
+    if (calm) return;
+    cancelAnimationFrame(flight);
+    flight = requestAnimationFrame(function step(t) {
+      if (svg.getAttribute("viewBox") !== view) return;       // the map moved: it has already redrawn the line
+      from = from || t;
+      var f = Math.min(1, (t - from) / 900);
+      line.setAttribute("x2", x1 + (x2 - x1) * f); line.setAttribute("y2", y1 + (y2 - y1) * f);
+      label.textContent = full.slice(0, Math.round(full.length * f));
+      if (f < 1) flight = requestAnimationFrame(step);
+    });
+  }
+  new MutationObserver(function (list) {
+    if (list.some(function (r) { return [].some.call(r.addedNodes, function (n) { return n.classList && n.classList.contains("card"); }); })) setTimeout(course, 200);
+  }).observe(results, { childList: true });
+  // region buttons, arrows, zoom and the screen button
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button") : null;
+    if (!b) return;
+    if (b.closest("#regions")) {
+      region = "SECTOR: " + b.textContent;
+      sector(region);
+      if (green()) setTimeout(function () { window.plotMap && plotMap(); }, 60);
+    } else if (/^(west|east|north|south)$/.test(b.id)) sector("MANUAL SCAN");
+    else if (b.id === "zoomIn" || b.id === "zoomOut") sector("MAGNIFY");
+    else if (b.id === "theme") {
+      if (!green()) { lock.hidden = true; svg.classList.remove("tracing"); return; }
+      sector(region); follow(false); window.plotMap && plotMap();
+    }
+  });
+  // first opening in green mode, once the map has arrived
+  var tries = 0, wait = setInterval(function () {
+    if (!svg.querySelector(".dot")) { if (++tries > 80) clearInterval(wait); return; }
+    clearInterval(wait);
+    if (green()) setTimeout(function () { sector(region); window.plotMap && plotMap(); }, 250);
+  }, 250);
+})();
+</script>
 </body>
 </html>
