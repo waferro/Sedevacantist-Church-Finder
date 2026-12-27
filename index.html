@@ -220,7 +220,6 @@
 
 <section id="finder">
 <div class="c-head">
-  <div class="scene"><svg id="scene" viewBox="0 0 400 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
   <h1 class="vector" aria-label="Sede Seek"><svg class="t-slant" viewBox="-1.5 -1.4 74.2 10.6" aria-hidden="true"><mask id="mh" maskUnits="userSpaceOnUse" x="-4" y="-4" width="80.2" height="16"><g transform="translate(1.6 0) skewX(-11)" fill="none" stroke-linecap="square" stroke-linejoin="miter"><g stroke="#fff" stroke-width="1.75"><path transform="translate(0 0)" d="M6 0H1.5L0 1.5V2.5L1.5 4H4.5L6 5.5V6.5L4.5 8H0"/><path transform="translate(8.6 0)" d="M6 0H0V8H6M0 4H4"/><path transform="translate(17.2 0)" d="M0 0H3.5L6 2.5V5.5L3.5 8H0Z"/><path transform="translate(25.8 0)" d="M6 0H0V8H6M0 4H4"/><path transform="translate(38.4 0)" d="M6 0H1.5L0 1.5V2.5L1.5 4H4.5L6 5.5V6.5L4.5 8H0"/><path transform="translate(47 0)" d="M6 0H0V8H6M0 4H4"/><path transform="translate(55.6 0)" d="M6 0H0V8H6M0 4H4"/><path transform="translate(64.2 0)" d="M0 0V8M6 0L0 4.5M2.2 2.9L6 8"/></g><g stroke="#000" stroke-width="1.05"><path transform="translate(0 0)" d="M6 0H1.5L0 1.5V2.5L1.5 4H4.5L6 5.5V6.5L4.5 8H0"/><path transform="translate(8.6 0)" d="M6 0H0V8H6M0 4H4"/><path transform="translate(17.2 0)" d="M0 0H3.5L6 2.5V5.5L3.5 8H0Z"/><path transform="translate(25.8 0)" d="M6 0H0V8H6M0 4H4"/><path transform="translate(38.4 0)" d="M6 0H1.5L0 1.5V2.5L1.5 4H4.5L6 5.5V6.5L4.5 8H0"/><path transform="translate(47 0)" d="M6 0H0V8H6M0 4H4"/><path transform="translate(55.6 0)" d="M6 0H0V8H6M0 4H4"/><path transform="translate(64.2 0)" d="M0 0V8M6 0L0 4.5M2.2 2.9L6 8"/></g></g></mask><rect x="-4" y="-4" width="80.2" height="16" mask="url(#mh)"/></svg></h1>
   <div class="tbox" data-t="TODAY"><div id="calendar" data-coming></div></div><script src="calendar.js"></script>
   <div id="home"></div>
@@ -315,7 +314,9 @@
 </script>
 </section>
 
-<section id="cal" hidden></section>
+<section id="cal" hidden>
+  <div class="scene"><svg id="scene" viewBox="0 0 400 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
+</section>
 
 <section id="about" hidden>
   <h1>About</h1>
@@ -1653,44 +1654,6 @@ drawMap();
   });
 </script>
 <style>
-  /* what the map box shows while its files arrive */
-  .loader { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; pointer-events:none; color:var(--gold); font-weight:bold; font-size:clamp(.72rem, 3.2vw, .95rem); letter-spacing:.06em; white-space:pre; line-height:1.7; animation:fadein .1s .15s both; }
-  .loader span { display:block; }
-  .loader i { font-style:normal; color:var(--text); }
-  @keyframes fadein { from { opacity:0; } }
-</style>
-<script>
-(function () {
-  var svg = document.getElementById("map"), box = svg.parentNode, note = document.getElementById("mapNote");
-  if (svg.querySelector(".dot")) return;
-  var steps = [["DRAWING TOOLS", ["d3-array", "d3-geo@", "topojson-client"]], ["COASTLINES", ["countries-50m"]], ["STATE LINES", ["states-10m"]], ["GREAT LAKES", ["ne_50m_lakes"]]];
-  var got = [], tick = 0, el = document.createElement("div");
-  el.className = "loader"; el.setAttribute("aria-hidden", "true"); box.appendChild(el);
-  var dead = false;
-  function show() {
-    if (dead) return;
-    var done = 0, rows = steps.map(function (s) {
-      var ok = s[1].every(function (part) { return got.some(function (u) { return u.indexOf(part) >= 0; }); });
-      if (ok) done++;
-      return "<span>> " + (s[0] + " ................").slice(0, 17) + " <i>" + (ok ? "OK" : tick % 2 ? "_ " : "  ") + "</i></span>";
-    });
-    var n = done * 4;
-    el.innerHTML = rows.join("") + "<span>[<i>" + "█".repeat(n) + "</i>" + "·".repeat(16 - n) + "]</span>";
-  }
-  if (window.PerformanceObserver) try {
-    new PerformanceObserver(function (list) { list.getEntries().forEach(function (e) { got.push(e.name); }); show(); }).observe({ type: "resource", buffered: true });
-  } catch (e) {}
-  var timer = setInterval(function () { tick++; check(); if (tick > 80) { dead = true; clearInterval(timer); el.remove(); } }, 250);   // never stays more than 20 seconds
-  function check() {
-    if (svg.querySelector(".dot")) { clearInterval(timer); el.remove(); }
-    else if (note.textContent.indexOf("isn't available") >= 0) { dead = true; clearInterval(timer); el.innerHTML = "<span>> MAP OFFLINE</span><span><i>SEARCH STILL WORKS</i></span>"; }
-    else show();
-  }
-  new MutationObserver(check).observe(note, { childList: true, characterData: true, subtree: true });
-  check();
-})();
-</script>
-<style>
   #regions { display:flex; flex-wrap:wrap; gap:2px 4px; margin:0 0 6px; }
   #regions button { width:auto; margin:0; padding:5px 6px; border:0; background:transparent; color:var(--gold); font-size:.8rem; letter-spacing:0; }
   #regions button::before { content:"[ "; } #regions button::after { content:" ]"; }
@@ -1778,7 +1741,7 @@ drawMap();
   html.light:not(.green) .cal-ic-holy { stroke:#b3261e; } html.light:not(.green) .cal-ic-feast { stroke:#76580f; }
 </style>
 <style>
-  /* Map: plotter, status line, plotted course and marker lock */
+  /* Map: plotter, plotted course and marker lock */
   #map.tracing .dot, #map.tracing .range, #map.tracing .label, #map.tracing .you { opacity:0; }
   .gm { position:absolute; pointer-events:none; color:#33ff66; font:bold 11px/1.3 "Courier New", monospace; text-transform:uppercase; white-space:nowrap; }
   html.light .gm { color:#9c2f2a; } html.light .gm-status, html.light .gm-lock span { background:#f3ebd6; } html.light .gm-lock i { border-color:#9c2f2a; }
@@ -1913,6 +1876,18 @@ drawMap();
     .c-head #foot p:not(.links) { display:flex; justify-content:center; gap:8px; }
     .c-head #foot p:not(.links) button, html.light:not(.green) .c-head #foot p:not(.links) button { width:auto; flex:0 0 auto; margin:0; padding-left:8px; padding-right:8px; white-space:nowrap; letter-spacing:.06em; }
   }
+  /* the banner now heads the calendar page */
+  section#cal > .scene { margin:0 auto 10px; }
+  section#cal > .scene #scene { aspect-ratio:400/170; }
+  @media (min-width:1100px) and (min-height:560px) {
+    section#cal > .scene { width:fit-content; max-width:100%; }
+    section#cal > .scene #scene { width:auto; max-width:100%; height:clamp(170px, calc(100vh - 650px), 300px); aspect-ratio:400/130; }
+    section#cal .cal-cell { min-height:42px; }
+  }
+  /* the map's right edge was being clipped */
+  #map { box-sizing:border-box; }
+  /* no green glow around the closest listing on the Light screen */
+  html.light:not(.green) .card.best { box-shadow:none; }
 </style>
 </body>
 </html>
