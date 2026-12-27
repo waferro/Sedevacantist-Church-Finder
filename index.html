@@ -286,8 +286,30 @@
 <script>
   (function () {
     var wide = window.matchMedia("(min-width:1100px) and (min-height:560px)"), foot = document.getElementById("foot");
-    function seat() { document.querySelector(wide.matches ? ".c-head" : ".c-results").appendChild(foot); }
+    var head = document.querySelector(".c-head"), side = document.querySelector(".c-results");
+    var home = document.getElementById("home"), emb = foot.querySelector(".emb"), queued = 0;
+    // On wide screens the left column is sized to the window, so it never scrolls
+    function fit() {
+      var parts = [].slice.call(head.children);
+      parts.forEach(function (p) { p.style.zoom = ""; });
+      emb.style.width = "";
+      if (!wide.matches) return;
+      function over() { return head.scrollHeight - head.clientHeight; }
+      if (over() > 0) emb.style.width = Math.max(64, 112 - over() * .85) + "px";      // the emblem gives way first
+      for (var z = .98; z > .55 && over() > 0; z -= .02) parts.forEach(function (p) { p.style.zoom = z; });
+    }
+    function later() { cancelAnimationFrame(queued); queued = requestAnimationFrame(fit); }
+    function seat() {
+      if (wide.matches) { head.appendChild(foot); side.appendChild(home); }   // a starred chapel moves to the right column
+      else { side.appendChild(foot); head.appendChild(home); }
+      later();
+    }
     if (wide.addEventListener) wide.addEventListener("change", seat); else wide.addListener(seat);
+    window.addEventListener("resize", later);
+    window.addEventListener("load", later);
+    window.addEventListener("hashchange", later);
+    new MutationObserver(later).observe(document.getElementById("calendar"), { childList: true, subtree: true });
+    if (document.fonts) document.fonts.ready.then(later);
     seat();
   })();
 </script>
@@ -1885,6 +1907,10 @@ drawMap();
     .c-head .emb { width:112px; margin:14px auto 0; }
     .c-head #foot p { margin:8px 0; text-align:center; }
     .c-head #foot .tmenu { text-align:left; }
+  }
+  @media (min-width:1100px) and (min-height:560px) {
+    .c-head { overflow:hidden; }
+    .c-head #foot p:not(.links) { display:flex; justify-content:center; gap:8px; }
   }
 </style>
 </body>
