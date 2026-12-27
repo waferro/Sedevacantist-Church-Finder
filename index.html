@@ -75,7 +75,7 @@
   .key svg { width:14px; height:14px; vertical-align:-2px; margin-right:5px; fill:none; stroke:var(--g); stroke-width:2; }
   .links { margin-top:24px; }
   /* Vector arcade look */
-  #scene { display:block; width:100%; height:auto; aspect-ratio:400/130; }
+  #scene { display:block; height:104px; width:auto; max-width:100%; }
   #scene path { fill:none; stroke-linejoin:miter; vector-effect:non-scaling-stroke; }
   h1.vector { padding:14px 0; margin:0 0 10px; line-height:0; }
   h1.vector svg { display:block; width:80%; margin:0 auto; height:auto; fill:none; stroke-width:.55; stroke-linecap:square; }
@@ -100,8 +100,7 @@
   /* Colour: liturgical accent, night/day sky, markers coloured by kind */
   :root { --accent:#b8974a; --church:#e0574d; --school:#e2b23f; --convent:#a58be0; --seminary:#55b98a; --sea:#0d1826; }
   body.v-violet { --accent:#8d62c4; } body.v-red { --accent:#c0433b; } body.v-green { --accent:#3f9a62; } body.v-black { --accent:#77737c; }
-  .scene { border:2px solid var(--accent); background:linear-gradient(#0e1636 0, #2c2350 45%, #5a3450 63%, #2a1d14 63.5%, #15100c 100%); }
-  body.day .scene { background:linear-gradient(#173a66 0, #35628a 45%, #7d8590 63%, #343a20 63.5%, #191b10 100%); }
+  .scene { width:fit-content; max-width:100%; margin:8px auto 10px; padding:6px 10px; background:#0e1636; }
   #scene path { stroke:#fbefd0; stroke-width:1.1; }
   #scene path:first-child { stroke:#a9a6d6; }
   #scene path.sky { stroke:#ffd469; }
@@ -124,7 +123,7 @@
   html.green { --g:#33ff66; --text:#b9f5c8; --dim:#5fae77; --line:#1d6b35; --red:#33ff66; --gold:#33ff66; --accent:#33ff66;
     --church:#33ff66; --school:#33ff66; --convent:#33ff66; --seminary:#33ff66; --sea:#000; }
   html.green body { --accent:#33ff66; background:#000; }
-  html.green .scene { border:1px solid var(--line); background:#000; }
+  html.green .scene { background:none; }
   html.green #scene path, html.green #scene path:first-child, html.green #scene path.sky, html.green #scene path.hill { stroke:#33ff66; }
   html.green input, html.green textarea, html.green button { background:#000; }
   html.green button:hover, html.green #searchForm button:not([type]):hover { background:var(--g); color:#000; }
@@ -315,7 +314,7 @@
 </section>
 
 <section id="cal" hidden>
-  <div class="scene"><svg id="scene" viewBox="0 0 400 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
+  <div class="scene"><svg id="scene" viewBox="0 0 400 130" aria-hidden="true"></svg></div>
 </section>
 
 <section id="about" hidden>
@@ -1156,30 +1155,6 @@ drawMap();
     return d;
   }
   function sun(x, y) { return ring(x, y, 11) + rays(x, y, 15, 23, 12); }
-  // ---- The distance: turns slowly, and repeats every 800 units ----
-  var peaks = [[0,82],[26,60],[38,68],[62,38],[84,64],[94,58],[116,82],[160,82],[188,56],[200,70],[222,44],[246,74],[254,68],[272,82],
-               [288,82],[312,66],[336,58],[356,57],[378,64],[408,82],[424,82],[452,52],[464,66],[494,34],[520,70],[530,64],[550,82],
-               [600,82],[622,60],[634,70],[662,40],[680,66],[694,54],[730,82],[800,82]];
-  // inner ridge lines that give the mountains their faceted, vector-screen shape
-  var ridges = [[[62,38],[70,62],[58,82]], [[188,56],[198,82]], [[222,44],[212,66],[228,82]], [[452,52],[444,82]],
-                [[494,34],[482,60],[502,82]], [[662,40],[670,64],[654,82]]];
-  function chapelFar(x) { return "M" + x + " 82v-10l9 -7l9 7v10M" + (x + 18) + " 82v-19l5 -9l5 9v19" + cross(x + 23, 54, 10); }
-  function distance(shift) {
-    var d = "M0 " + sight + "H400", n;
-    lights = ""; woods = "";
-    var calvary = now.name === "passion" || now.name === "lent" || now.name === "ordinary";
-    for (n = -1; n <= 1; n++) {
-      var o = n * 800 - shift;
-      d += "M" + peaks.map(function (p) { return (p[0] + o) + " " + p[1]; }).join("L") +
-           ridges.map(function (r) { return "M" + r.map(function (p) { return (p[0] + o) + " " + p[1]; }).join("L"); }).join("") +
-           chapelFar(122 + o) + chapelFar(562 + o) + chapelFar(748 + o);
-      if (calvary) woods += cross(346 + o, 57.5, 34) + cross(322 + o, 62.5, 24) + cross(372 + o, 62, 24);
-      if (now.name !== "easter") lights += daytime ? sun(240 + o, 30) :
-        "M" + (232 + o) + " 16c14 4 14 22 0 28c24 2 26 -30 0 -28" + (now.name === "christmas" || now.name === "epiphany" ? "" : star(466 + o, 23, 8));
-    }
-    return d;
-  }
-
   // ---- The foreground, built from 3D line shapes ----
   // Points are [x, y, depth]: x and y match the 400 x 130 picture, depth is positive going away
   var model = [], ink = "";
@@ -1430,34 +1405,23 @@ drawMap();
   // Wide scenes turn less, so they can stay large
   var sway = { christmas: 0.16, epiphany: 0.18, saints: 0.18, candlemas: 0.25, souls: 0.22, ascension: 0.25, apostles: 0.3, joseph: 0.3 }[now.name] || 0.42;
 
+  // One still drawing, turned to an angle, with the picture cropped to fit it
   (function () {
-    var low = 0, high = 0, all = { advent: 1, lent: 1, king: 1 }[now.name];
-    for (var a = all ? 0 : (scene[2] || 0) - sway; a <= (all ? 6.3 : (scene[2] || 0) + sway); a += 0.08) {
-      view3d(a).split(/[ML]/).forEach(function (pair) {
-        if (!pair) return;
-        var y = +pair.split(" ")[1];
-        low = Math.max(low, y - 82); high = Math.max(high, 82 - y);
-      });
-    }
-    fit = Math.min(1, 45 / low, 77 / high);
-  })();
-  // Round things turn all the way; scenes with a front sway from side to side
-  var spins = { advent: 1, lent: 1, king: 1 };
-
-  function frame(t) {
-    far.setAttribute("d", distance((t * 2.5) % 800));
-    sky.setAttribute("d", lights); hill.setAttribute("d", woods);
-    var turn = spins[now.name] ? t * 0.14 : (scene[2] || 0) + sway * 0.7 * Math.sin(t * 0.2);
+    var spins = { advent: 1, lent: 1, king: 1 };
+    var turn = spins[now.name] ? 0.5 : (scene[2] || 0) + sway * 0.8;
     layers.forEach(function (l) { l[1].setAttribute("d", view3d(turn, l[0])); });
-    var d = "";
+    var xs = [], ys = [];
+    function take(x, y) { xs.push(x); ys.push(y); }
+    view3d(turn).split(/[MLZ]/).forEach(function (pair) { if (pair) { var p = pair.split(" "); take(+p[0], +p[1]); } });
     if (now.name === "christmas" || now.name === "epiphany") {   // the star of Bethlehem over the stable
-      var glint = 1 + 0.18 * Math.sin(t * 2);
-      var sx = scene[0] + (142 - scene[0]) * fit, sy = 82 - 64 * fit;   // stays over the roof
-      d = star(sx, sy, 11 * glint * fit) + "M" + sx + " " + (sy + 13 * fit) + "v" + 3 * fit;
+      var sx = scene[0] + (142 - scene[0]), sy = 18;
+      moving.setAttribute("d", star(sx, sy, 11) + "M" + sx + " " + (sy + 13) + "v3");
+      take(sx - 11, sy - 11); take(sx + 11, sy + 16);
     }
-    moving.setAttribute("d", d);
-  }
-  frame(8);
+    var x = Math.min.apply(null, xs) - 6, y = Math.min.apply(null, ys) - 6;
+    var w = Math.max.apply(null, xs) + 6 - x, h = Math.max.apply(null, ys) + 6 - y;
+    svg.setAttribute("viewBox", x + " " + y + " " + w + " " + h);
+  })();
   // the colour of the season or feast, as the vestments would be
   var vestment = { advent: "violet", lent: "violet", passion: "violet", pentecost: "red", apostles: "red", ordinary: "green", souls: "black" }[now.name] || "white";
   // violet from Septuagesima to Lent, and white on Trinity Sunday
@@ -1465,13 +1429,6 @@ drawMap();
   if (now.name === "ordinary" && fromEaster >= -63 && fromEaster < -46) vestment = "violet";
   if (now.name === "ordinary" && fromEaster === 56) vestment = "white";
   document.body.classList.add("v-" + vestment, daytime ? "day" : "night");
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var visible = true, last = 0;
-  if (window.IntersectionObserver) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }).observe(svg);
-  (function tick(ms) {
-    if (visible && ms - last > 33) { last = ms; frame(8 + ms / 1000); }
-    requestAnimationFrame(tick);
-  })(0);
 })();
 </script>
 <script>
@@ -1773,7 +1730,7 @@ drawMap();
 </style>
 <style>
   /* Map: plotter, plotted course and marker lock */
-  #map.tracing .dot, #map.tracing .range, #map.tracing .label, #map.tracing .you { opacity:0; }
+  #map.tracing .range, #map.tracing .label { opacity:0; }
   .gm { position:absolute; pointer-events:none; color:#33ff66; font:bold 11px/1.3 "Courier New", monospace; text-transform:uppercase; white-space:nowrap; }
   html.light .gm { color:#9c2f2a; } html.light .gm-status, html.light .gm-lock span { background:#f3ebd6; } html.light .gm-lock i { border-color:#9c2f2a; }
   .gm-status { left:5px; bottom:5px; max-width:calc(100% - 10px); overflow:hidden; background:#000; padding:1px 4px; }
@@ -1914,12 +1871,7 @@ drawMap();
     .c-head #foot p:not(.links) { display:flex; justify-content:center; gap:8px; }
     .c-head #foot p:not(.links) button, html.light:not(.green) .c-head #foot p:not(.links) button { width:auto; flex:0 0 auto; margin:0; padding-left:8px; padding-right:8px; white-space:nowrap; letter-spacing:.06em; }
   }
-  /* the banner now heads the calendar page */
-  section#cal > .scene { margin:0 auto 10px; }
-  section#cal > .scene #scene { aspect-ratio:400/170; }
   @media (min-width:1100px) and (min-height:560px) {
-    section#cal > .scene { width:fit-content; max-width:100%; }
-    section#cal > .scene #scene { width:auto; max-width:100%; height:clamp(170px, calc(100vh - 650px), 300px); aspect-ratio:400/130; }
     section#cal .cal-cell { min-height:42px; }
   }
   /* the map's right edge was being clipped */
