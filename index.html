@@ -865,7 +865,14 @@ function setupMap(svg, project, shape, geo) {
     var path = d3.geoPath(proj, tool);
     layers(L).forEach(function (l) { colour = l[1]; alpha = l[2]; path(l[0]); });
     rings.forEach(function (r) { if (r.end) r.p.push(r.end[0], r.end[1]); });
-    return rings;
+    return rings.filter(function (r) {
+      var p = r.p, left = false, right = false, above = false, below = false, i;
+      for (i = 0; i < p.length; i += 2) {
+        if (p[i] >= 0) right = true; if (p[i] <= W) left = true;
+        if (p[i + 1] >= 0) below = true; if (p[i + 1] <= H) above = true;
+      }
+      return left && right && above && below;
+    });
   }
   function pen() { ctx.setLineDash([]); ctx.lineWidth = Math.max(.9, W / (svg.clientWidth || W) * .9); ctx.lineJoin = "round"; }
   // stroke part of each outline; outlines that share a colour are stroked together
@@ -910,6 +917,7 @@ function setupMap(svg, project, shape, geo) {
       done = part;
       if (part < 1) { plot = requestAnimationFrame(step); return; }
       tracing = false; svg.classList.remove("tracing"); degrees(L);
+      svg.dispatchEvent(new Event("plotted"));
     });
     place();
   }
@@ -920,9 +928,11 @@ function setupMap(svg, project, shape, geo) {
 
   // ---- turning and zooming ----
   function go(to) {
+    // nothing to reload if the globe is already showing this view
+    if (Math.abs(to.lon - view.lon) < .01 && Math.abs(to.lat - view.lat) < .01 && Math.abs(to.s / view.s - 1) < .002) return place();
     view = to;
     if (calm) return draw();
-    trace(900);
+    trace(700);
   }
   function middle() { set(); return proj.invert([487.5, 326]) || [view.lon, view.lat]; }
   function zoomTo(factor, ll) { var m = ll || middle(); go(aim(m[0], m[1], view.s * factor)); }
@@ -1829,15 +1839,22 @@ drawMap();
   svg.addEventListener("click", function (e) { if (e.target.classList && e.target.classList.contains("dot")) follow(true); });
   svg.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") follow(true); });
   // plotted course: after a search the line draws out to the closest chapel
-  var flight = 0;
+  var flight = 0, due = false, last = "";
+  svg.addEventListener("plotted", function () { if (due) course(); });
   function course() {
+    if (svg.classList.contains("tracing")) return;           // wait for the coastlines
     var line = svg.querySelector("line.range"), label = svg.querySelector("text.label");
     if (!line || line.style.display === "none") return;
+    due = false;
+    var key = ["x1", "y1", "x2", "y2"].map(function (a) { return Math.round(line.getAttribute(a)); }).join();
+    if (key === last) return;                                // already drawn, as when driving distances arrive
+    last = key;
     var full = label.textContent, view = svg.getAttribute("viewBox"), from = null;
     var x1 = +line.getAttribute("x1"), y1 = +line.getAttribute("y1"), x2 = +line.getAttribute("x2"), y2 = +line.getAttribute("y2");
     type(status, "> course plotted \u00b7 " + full);
     if (calm) return;
     cancelAnimationFrame(flight);
+    line.setAttribute("x2", x1); line.setAttribute("y2", y1); label.textContent = "";
     flight = requestAnimationFrame(function step(t) {
       if (svg.getAttribute("viewBox") !== view) return;       // the map moved: it has already redrawn the line
       from = from || t;
@@ -1848,7 +1865,7 @@ drawMap();
     });
   }
   new MutationObserver(function (list) {
-    if (list.some(function (r) { return [].some.call(r.addedNodes, function (n) { return n.classList && n.classList.contains("card"); }); })) { replot(); setTimeout(course, 750); }
+    if (list.some(function (r) { return [].some.call(r.addedNodes, function (n) { return n.classList && n.classList.contains("card"); }); })) { due = true; setTimeout(course, 120); }
   }).observe(results, { childList: true });
   // a quicker trace for the arrows and zoom, so the map stays snappy
   function replot() { setTimeout(function () { window.plotMap && plotMap(600); }, 60); }
