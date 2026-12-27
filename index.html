@@ -1768,7 +1768,7 @@ drawMap();
   html.light:not(.green) #searchForm button:not([type]):hover, html.light:not(.green) #searchForm #locate:hover, html.light:not(.green) #zoom button:hover, html.light:not(.green) #theme:hover, html.light:not(.green) .acts button:hover, html.light:not(.green) #regions button:hover, html.light:not(.green) #regions button[aria-pressed=true]:hover, html.light:not(.green) .tmenu a:hover, html.light:not(.green) #mute:hover, html.light:not(.green) .tmenu a:focus-visible, html.light:not(.green) #regions button[aria-pressed=true] { background:var(--gold); color:#fbf6e8; }
   @keyframes pick { 50% { background:transparent; color:var(--gold); } }
   html.light:not(.green) #map .country { stroke:#6e531c; }
-  html.light:not(.green) #map .lake { stroke:#2f607f; }
+  html.light:not(.green) #map .lake { stroke:#6e531c; }
   html.light:not(.green) #map .border { stroke:#b5a077; }
   html.light:not(.green) #map .you { fill:#fff; }
   html.light:not(.green) #map .dot:hover, html.light:not(.green) #map .dot:focus, html.light:not(.green) #map .dot.on { fill:var(--red); }
@@ -1911,6 +1911,7 @@ drawMap();
   @media (min-width:1100px) and (min-height:560px) {
     .c-head { overflow:hidden; }
     .c-head #foot p:not(.links) { display:flex; justify-content:center; gap:8px; }
+    .c-head #foot p:not(.links) button, html.light:not(.green) .c-head #foot p:not(.links) button { width:auto; flex:0 0 auto; margin:0; padding-left:8px; padding-right:8px; white-space:nowrap; letter-spacing:.06em; }
   }
 </style>
 </body>
