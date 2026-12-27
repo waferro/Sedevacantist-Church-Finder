@@ -21,21 +21,20 @@
 <link rel="preload" as="fetch" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json">
 <link rel="preload" as="fetch" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_lakes.geojson">
 <style>
-  :root { color-scheme: dark; --g:#33ff66; --text:#b9f5c8; --dim:#5fae77; --line:#1d6b35; }
-  body { margin:0; background:#000; color:var(--text); font:16px/1.5 "Courier New", ui-monospace, monospace; }
+  :root { color-scheme: dark; }
+  body { margin:0; color:var(--text); font:16px/1.5 "Courier New", ui-monospace, monospace; }
   main { max-width:900px; margin:0 auto; padding:28px 16px; }
-  h1 { color:var(--g); font-size:1.6rem; margin:0 0 6px; text-transform:uppercase; letter-spacing:.2em; border-bottom:1px solid var(--g); padding-bottom:8px; }
+  h1 { font-size:1.6rem; margin:0 0 6px; text-transform:uppercase; letter-spacing:.2em; border-bottom:1px solid var(--g); padding-bottom:8px; }
   p { margin:6px 0; }
   .muted { color:var(--dim); font-size:.9rem; }
   input, button, textarea, select { box-sizing:border-box; width:100%; padding:12px; margin-top:10px; font:inherit; border-radius:0; border:1px solid var(--line); background:#000; color:var(--g); }
   ::placeholder { color:var(--dim); }
   :focus-visible { outline:2px solid var(--g); outline-offset:2px; }
-  button { border-color:var(--g); font-weight:bold; text-transform:uppercase; letter-spacing:.15em; cursor:pointer; }
+  button { cursor:pointer; }
   button:hover { background:var(--g); color:#000; }
   .card { border:1px solid var(--line); padding:14px 16px; margin-top:14px; overflow-wrap:anywhere; }
   .card.best { border-color:var(--g); box-shadow:0 0 10px rgba(51,255,102,.35); }
-  .card strong { color:var(--g); text-transform:uppercase; }
-  a { color:var(--g); }
+  .card strong { text-transform:uppercase; }
   [hidden] { display:none; }
   .card button.q, .card button.q:hover, .card button.q:focus { width:auto; margin:0 0 0 6px; padding:0 8px; border:0; background:none; box-shadow:none; color:var(--g); font:bold 1.2rem/1.5 "Courier New", ui-monospace, monospace; letter-spacing:0; vertical-align:baseline; animation:qflash .25s steps(1) infinite; }
   .card button.q::before, .card button.q::after { content:none; }
@@ -50,45 +49,36 @@
   #filters .flabel { margin:4px 0; }
   .card .ahead { border:1px dashed currentColor; border-left:6px solid currentColor; padding:6px 10px; color:var(--g); }
   fieldset { border:0; padding:0; margin:14px 0 0; display:flex; flex-wrap:wrap; gap:6px 16px; }
-  fieldset input { -webkit-appearance:none; appearance:none; width:18px; height:18px; padding:0; margin:0 8px 0 0; vertical-align:-3px;
-                   border:1px solid var(--g); border-radius:0; background:#000 center / 100% 100% no-repeat; cursor:pointer; }
-  fieldset input:checked { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3 3L15 15M15 3L3 15' stroke='%2333ff66' stroke-width='2'/%3E%3C/svg%3E"); }
+  fieldset input { -webkit-appearance:none; appearance:none; width:18px; height:18px; padding:0; margin:0 8px 0 0; vertical-align:-3px; border:1px solid var(--g); border-radius:0; cursor:pointer; }
   fieldset input:focus-visible { outline:2px solid var(--g); outline-offset:2px; }
   #map { display:block; width:100%; height:auto; margin-top:20px; border:1px solid var(--line);
     background:linear-gradient(var(--g),var(--g)) 0 0/24px 2px, linear-gradient(var(--g),var(--g)) 0 0/2px 24px,
                linear-gradient(var(--g),var(--g)) 100% 100%/24px 2px, linear-gradient(var(--g),var(--g)) 100% 100%/2px 24px;
     background-repeat:no-repeat; }
-  #map .country { fill:none; stroke:#1f9e47; stroke-width:1; vector-effect:non-scaling-stroke; }
-  #map .lake { fill:#000; stroke:#1f9e47; stroke-width:1; vector-effect:non-scaling-stroke; }
-  #map .border { fill:none; stroke:var(--line); stroke-width:1; vector-effect:non-scaling-stroke; }
-  #map { touch-action:pan-y; cursor:grab; user-select:none; }
-  #map.zoomed { touch-action:none; }
-  #zoom { display:flex; gap:8px; }
-  #zoom button { flex:1; }
+  #map .country { fill:none; stroke-width:1; vector-effect:non-scaling-stroke; }
+  #map .lake { stroke-width:1; vector-effect:non-scaling-stroke; }
+  #map .border { fill:none; stroke-width:1; vector-effect:non-scaling-stroke; }
+  #map { user-select:none; }
+  #zoom { display:flex; }
   #map .land { fill:none; stroke:var(--g); stroke-width:1.5; vector-effect:non-scaling-stroke; filter:drop-shadow(0 0 3px var(--g)); }
-  #map .dot { fill:#000; stroke:var(--g); stroke-width:2; cursor:pointer; }
+  #map .dot { stroke-width:2; cursor:pointer; }
   #map, #map .dot { -webkit-tap-highlight-color:transparent; }
   #map .dot:focus { outline:none; }   /* the marker itself lights up instead of showing a box */
   #map .dot.on { animation:blink .34s steps(1) infinite; }
   @keyframes blink { 50% { opacity:.15; } }
   @media (prefers-reduced-motion: reduce) { #map .dot.on { animation:none; } }
   #map .range { stroke:var(--g); stroke-width:1.5; stroke-dasharray:6 5; vector-effect:non-scaling-stroke; pointer-events:none; }
-  #map .label { fill:var(--g); font-size:14px; font-weight:bold; paint-order:stroke; stroke:#000; stroke-width:4px; pointer-events:none; }
-  #map .you { fill:#eafff0; stroke:var(--g); stroke-width:3; pointer-events:none; }
+  #map .label { fill:var(--g); font-size:14px; font-weight:bold; paint-order:stroke; stroke-width:4px; pointer-events:none; }
+  #map .you { stroke:var(--g); stroke-width:3; pointer-events:none; }
   #map .mark { fill:none; stroke:var(--g); stroke-width:1.5; pointer-events:none; }
   .key { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:.9rem; }
   .key svg { width:14px; height:14px; vertical-align:-2px; margin-right:5px; fill:none; stroke:var(--g); stroke-width:2; }
   .links { margin-top:24px; }
-  #map .dot:hover, #map .dot:focus, #map .dot.on { fill:#eafff0; filter:drop-shadow(0 0 5px var(--g)); }
   /* Vector arcade look */
-  .scene { border:1px solid var(--line); border-bottom:0; }
   #scene { display:block; width:100%; height:auto; aspect-ratio:400/130; }
-  #scene path { fill:none; stroke:var(--g); stroke-width:1.2; stroke-linejoin:miter; vector-effect:non-scaling-stroke; }
-  h1.vector { border-top:1px solid var(--g); border-bottom:1px solid var(--g); padding:14px 0; margin:0 0 10px; line-height:0; }
-  h1.vector svg { display:block; width:80%; margin:0 auto; height:auto; fill:none; stroke:var(--g); stroke-width:.55; stroke-linecap:square; }
-  input, button, textarea { clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
-    background:linear-gradient(135deg,transparent 6.5px,var(--line) 6.5px 8px,transparent 8px) top left/20px 20px no-repeat,
-               linear-gradient(315deg,transparent 6.5px,var(--line) 6.5px 8px,transparent 8px) bottom right/20px 20px no-repeat #000; }
+  #scene path { fill:none; stroke-linejoin:miter; vector-effect:non-scaling-stroke; }
+  h1.vector { padding:14px 0; margin:0 0 10px; line-height:0; }
+  h1.vector svg { display:block; width:80%; margin:0 auto; height:auto; fill:none; stroke-width:.55; stroke-linecap:square; }
   fieldset input { clip-path:none; }
   button { text-transform:uppercase; letter-spacing:.2em; font-weight:bold; }
   input::placeholder { font-size:.9em; }
@@ -96,22 +86,13 @@
 <style>
   /* Missal colors: ivory text, red headings, gold rules */
   :root { --g:#e8dfc8; --text:#e8dfc8; --dim:#a89c82; --line:#6b5a34; --red:#c0433b; --gold:#b8974a; }
-  body { background:#0c0a09; }
   h1, h2 { color:var(--red); border-color:var(--gold); }
   h1.vector { border-top:0; border-bottom:3px double var(--gold); }
   h1.vector svg { stroke:var(--red); }
-  .scene { border:1px solid var(--gold); }
-  #scene path { stroke:var(--g); stroke-width:.9; }
-  input, button, textarea { clip-path:none; background:#0c0a09; border:1px solid var(--line); }
+  input, button, textarea { clip-path:none; border:1px solid var(--line); }
   button { border-color:var(--gold); }
   fieldset input { border-color:var(--gold); background:#0c0a09 center / 100% 100% no-repeat; }
-  fieldset input:checked { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3 3L15 15M15 3L3 15' stroke='%23c0433b' stroke-width='2'/%3E%3C/svg%3E"); }
-  #map { background-color:#0c0a09; }
-  #map .country, #map .lake { stroke:#8a7748; }
-  #map .lake { fill:#0c0a09; }
-  #map .dot { fill:#0c0a09; }
-  #map .dot:hover, #map .dot:focus, #map .dot.on { fill:var(--red); filter:none; }
-  #map .label { stroke:#0c0a09; }
+  #map .dot:hover, #map .dot:focus, #map .dot.on { filter:none; }
   #map .you { fill:#fff; }
   .card strong, a { color:var(--gold); }
 </style>
@@ -126,16 +107,12 @@
   #scene path.sky { stroke:#ffd469; }
   #scene path.hill { stroke:#e08a6a; }
   h1.vector { border-bottom-color:var(--accent); }
-  #searchForm button:not([type]) { background:#9c2f2a; border-color:var(--gold); color:#fff4dc; }
   #map { background-color:var(--sea); }
-  #map .country { stroke:#c2a15a; }
-  #map .lake { fill:var(--sea); stroke:#5b86a8; }
-  #map .border { stroke:#6f6040; }
+  #map .lake { fill:var(--sea); }
   #map .dot { fill:var(--sea); stroke:var(--church); }
   #map .dot[data-type=school] { stroke:var(--school); }
   #map .dot[data-type=convent] { stroke:var(--convent); }
   #map .dot[data-type=seminary] { stroke:var(--seminary); }
-  #map .dot:hover, #map .dot:focus, #map .dot.on { fill:#fff4dc; }
   #map .label { stroke:var(--sea); }
   .key svg.k-church { stroke:var(--church); } .key svg.k-school { stroke:var(--school); }
   .key svg.k-convent { stroke:var(--convent); } .key svg.k-seminary { stroke:var(--seminary); }
@@ -150,7 +127,6 @@
   html.green .scene { border:1px solid var(--line); background:#000; }
   html.green #scene path, html.green #scene path:first-child, html.green #scene path.sky, html.green #scene path.hill { stroke:#33ff66; }
   html.green input, html.green textarea, html.green button { background:#000; }
-  html.green #searchForm button:not([type]) { background:#000; border-color:var(--g); color:var(--g); }
   html.green button:hover, html.green #searchForm button:not([type]):hover { background:var(--g); color:#000; }
   html.green fieldset input { background-color:#000; }
   html.green fieldset input:checked { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3 3L15 15M15 3L3 15' stroke='%2333ff66' stroke-width='2'/%3E%3C/svg%3E"); }
@@ -1544,8 +1520,7 @@ drawMap();
 <script>
 (function () {
   var svg = document.getElementById("map"), box = document.createElement("div"), cv = document.createElement("canvas"), ctx = cv.getContext("2d"), layers = null;
-  var back = document.createElement("canvas"), bctx = back.getContext("2d");
-  box.className = "mapbox"; svg.parentNode.insertBefore(box, svg); box.appendChild(back); box.appendChild(cv); box.appendChild(svg);
+  box.className = "mapbox"; svg.parentNode.insertBefore(box, svg); box.appendChild(cv); box.appendChild(svg);
   if (!window.Path2D || !ctx) return;
   function collect() {
     layers = ["country", "border", "lake"].map(function (name) {
@@ -1568,10 +1543,8 @@ drawMap();
   function colours() {
     layers.forEach(function (l) { if (!l.sample) return; var c = getComputedStyle(l.sample); l.stroke = c.stroke; l.fill = c.fill; });
   }
-  // Two pictures sit under the markers. The back one holds the whole world and is drawn once,
-  // so there is never a blank edge. The front one is a sharp copy of what you are looking at,
-  // redrawn only when the map stops. While you drag, both are just slid: nothing is redrawn.
-  var done = null, timer = 0, EDGE = 0, backFor = 0, stale = false;
+  // The coastlines are painted on one canvas under the markers and redrawn whenever the view changes.
+  var done = null;
   function view() { return svg.getAttribute("viewBox").split(" ").map(Number); }
   function draw(c, k, x, y, x2, y2, line, part) {
     [-975, 0, 975].forEach(function (off) {
@@ -1595,18 +1568,8 @@ drawMap();
     });
   }
   function ratio() { return Math.min(3, window.devicePixelRatio || 1); }
-  function paintBack() {
-    var w = svg.clientWidth, d = ratio();
-    return;   // not needed without dragging
-    backFor = w;
-    back.width = Math.round(Math.min(small() ? 3072 : 3600, w * d * 975 / 270));
-    back.height = Math.round(back.width * 652 / 975);
-    back.style.width = back.width / d + "px"; back.style.height = back.height / d + "px";
-    draw(bctx, back.width / 975, 0, 0, 975, 652, d);
-  }
   function slide() {
     var v = view(), k = svg.clientWidth / v[2];
-    back.style.transform = "translate(" + (-v[0] * k) + "px," + (-v[1] * k) + "px) scale(" + (975 * k / (back.width / ratio())) + ")";
     if (!done) return;
     var r = window.devicePixelRatio || 1, snap = function (n) { return Math.round(n * r) / r; };   // whole screen pixels stay crisp
     cv.style.transform = "translate(" + snap((done.x - v[0]) * k) + "px," + snap((done.y - v[1]) * k) + "px) scale(" + (done.w / v[2]) + ")";
@@ -1614,20 +1577,16 @@ drawMap();
   var plot = 0;
   function paint(part) {
     if (part === undefined) { cancelAnimationFrame(plot); svg.classList.remove("tracing"); part = 1; }
-    clearTimeout(timer);
     if (!layers) return;
     var v = view(), w = svg.clientWidth, h = svg.clientHeight, d = ratio();
     if (!w) return;
-    EDGE = 0;
-    stale = false;
-    var cw = w * (1 + 2 * EDGE), ch = h * (1 + 2 * EDGE);
-    if (cv.width !== Math.round(cw * d) || cv.height !== Math.round(ch * d)) {
-      cv.width = Math.round(cw * d); cv.height = Math.round(ch * d); cv.style.width = cw + "px"; cv.style.height = ch + "px";
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) {
+      cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.width = w + "px"; cv.style.height = h + "px";
     }
-    var k = w * d / v[2], x = v[0] - v[2] * EDGE, y = v[1] - v[3] * EDGE;
+    var k = w * d / v[2], x = v[0], y = v[1];
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = getComputedStyle(box).backgroundColor; ctx.fillRect(0, 0, cv.width, cv.height);   // hides the back picture
-    draw(ctx, k, x, y, x + v[2] * (1 + 2 * EDGE), y + v[3] * (1 + 2 * EDGE), d, part);
+    ctx.fillStyle = getComputedStyle(box).backgroundColor; ctx.fillRect(0, 0, cv.width, cv.height);
+    draw(ctx, k, x, y, x + v[2], y + v[3], d, part);
     done = { x: x, y: y, w: v[2] };
     slide();
   }
@@ -1645,21 +1604,16 @@ drawMap();
       if (f < 1) { paint(f); plot = requestAnimationFrame(step); } else paint();
     });
   };
-  function refresh() { paintBack(); paint(); }
-  // sharpen as soon as the finger or mouse lets go
-  ["pointerup", "pointercancel"].forEach(function (type) {
-    window.addEventListener(type, function () { if (stale) requestAnimationFrame(function () { paint(); }); });
-  });
   new MutationObserver(follow).observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
-  new MutationObserver(function () { if (!layers && svg.querySelector("path.dot")) { collect(); refresh(); } }).observe(document.getElementById("mapNote"), { childList: true, characterData: true, subtree: true });
-  new MutationObserver(function () { if (layers) { colours(); refresh(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  if (window.ResizeObserver) new ResizeObserver(function () { if (Math.abs(svg.clientWidth - backFor) > 40) paintBack(); paint(); }).observe(svg);
+  new MutationObserver(function () { if (!layers && svg.querySelector("path.dot")) { collect(); paint(); } }).observe(document.getElementById("mapNote"), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(function () { if (layers) { colours(); paint(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  if (window.ResizeObserver) new ResizeObserver(function () { paint(); }).observe(svg);
 })();
 </script>
 <style>
   /* Terminal look: labeled boxes, a prompt, bracketed commands */
   .tbox { display:block; position:relative; border:1px solid var(--line); margin-top:18px; padding:14px 10px 10px; }
-  .tbox::before { content:attr(data-t); position:absolute; top:-.75em; left:10px; padding:0 6px; background:#0c0a09; color:var(--gold); font-weight:bold; letter-spacing:.08em; }
+  .tbox::before { content:attr(data-t); position:absolute; top:-.75em; left:10px; padding:0 6px; color:var(--gold); font-weight:bold; letter-spacing:.08em; }
   html.green .tbox::before { background:#000; }
   .c-find.tbox, .c-map.tbox { display:block; }
   #calendar { margin:0; }
