@@ -150,9 +150,10 @@
 <script>
   // ?theme=green or ?theme=color in the address works too
   (function () {
-    var t = (/[?&]theme=(green|color)/.exec(location.search) || [])[1];
+    var t = (/[?&]theme=(green|color|day)/.exec(location.search) || [])[1];
     try { if (t) localStorage.setItem("theme", t); else t = localStorage.getItem("theme"); } catch (e) {}
     if (t === "green") document.documentElement.classList.add("green");
+    if (t === "day") document.documentElement.classList.add("light");
   })();
 </script>
 <style>
@@ -1287,14 +1288,19 @@ drawMap();
 </script>
 <script>
   (function () {
-    var b = document.getElementById("theme"), root = document.documentElement;
-    function label() { b.textContent = root.classList.contains("green") ? "Color mode" : "Green mode"; }
+    var b = document.getElementById("theme"), root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]');
+    function now() { return root.classList.contains("green") ? "green" : root.classList.contains("light") ? "day" : "color"; }
+    function show() {
+      b.textContent = "Screen: " + { color: "Night", day: "Day", green: "Green" }[now()];
+      if (meta) meta.content = now() === "day" ? "#f3ebd6" : "#000000";
+    }
     b.addEventListener("click", function () {
-      var t = root.classList.toggle("green") ? "green" : "color";
+      var t = { color: "day", day: "green", green: "color" }[now()];
+      root.classList.toggle("light", t === "day"); root.classList.toggle("green", t === "green");
       try { localStorage.setItem("theme", t); } catch (e) {}
-      label();
+      show();
     });
-    label();
+    show();
   })();
 </script>
 <script>
@@ -1618,5 +1624,34 @@ drawMap();
     });
   });
 </script>
+<style>
+  /* Day screen: parchment and ink, chosen with the Screen button. Night stays the default. */
+  html.light:not(.green) { color-scheme:light; --g:#2b2117; --text:#2b2117; --dim:#55472f; --line:#b5a077; --red:#9c2f2a; --gold:#76580f; --accent:#9c2f2a; --church:#b3261e; --school:#8a6200; --convent:#5f42a8; --seminary:#1f6f4a; --sea:#e3e7df; }
+  html.light:not(.green) body { --accent:#9c2f2a; background:#f3ebd6; }
+  html.light:not(.green) input { background:#fbf6e8; }
+  html.light:not(.green) textarea { background:#fbf6e8; }
+  html.light:not(.green) button { background:#f3ebd6; }
+  html.light:not(.green) #searchForm #query { background:#fbf6e8; }
+  html.light:not(.green) fieldset input { background-color:#fbf6e8; }
+  html.light:not(.green) fieldset input:checked { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3 3L15 15M15 3L3 15' stroke='%239c2f2a' stroke-width='2'/%3E%3C/svg%3E"); }
+  html.light:not(.green) .tbox::before { background:#f3ebd6; }
+  html.light:not(.green) #searchForm button:not([type]) { background:transparent; color:var(--gold); }
+  html.light:not(.green) #searchForm #locate { background:transparent; }
+  html.light:not(.green) #zoom button { background:transparent; }
+  html.light:not(.green) #regions button { background:transparent; }
+  html.light:not(.green) #theme { background:transparent; }
+    html.light:not(.green) .acts button { background:transparent; }
+  html.light:not(.green) #searchForm button:not([type]):hover, html.light:not(.green) #searchForm #locate:hover, html.light:not(.green) #zoom button:hover, html.light:not(.green) #theme:hover, html.light:not(.green) .acts button:hover, html.light:not(.green) #regions button:hover, html.light:not(.green) #regions button[aria-pressed=true]:hover, html.light:not(.green) .tmenu a:hover, html.light:not(.green) #mute:hover, html.light:not(.green) .tmenu a:focus-visible, html.light:not(.green) #regions button[aria-pressed=true] { background:var(--gold); color:#fbf6e8; }
+  @keyframes pick { 50% { background:transparent; color:var(--gold); } }
+  html.light:not(.green) #map .country { stroke:#6e531c; }
+  html.light:not(.green) #map .lake { stroke:#2f607f; }
+  html.light:not(.green) #map .border { stroke:#b5a077; }
+  html.light:not(.green) #map .you { fill:#fff; }
+  html.light:not(.green) #map .dot:hover, html.light:not(.green) #map .dot:focus, html.light:not(.green) #map .dot.on { fill:var(--red); }
+  html.light:not(.green) .cal-W { box-shadow:inset 0 0 0 1px #8a7a5c; }
+  html.light:not(.green) #cal .cal-cell.cal-now .cal-num { color:#fbf6e8; }
+  html.light:not(.green) .cal-ic-meat { stroke:#1d6398; } html.light:not(.green) .cal-ic-fast { stroke:#5f42a8; } html.light:not(.green) .cal-ic-ember { stroke:#a84e00; }
+  html.light:not(.green) .cal-ic-holy { stroke:#b3261e; } html.light:not(.green) .cal-ic-feast { stroke:#76580f; }
+</style>
 </body>
 </html>
