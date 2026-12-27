@@ -37,7 +37,10 @@
   .card strong { color:var(--g); text-transform:uppercase; }
   a { color:var(--g); }
   [hidden] { display:none; }
-  .card button.q { width:28px; height:28px; padding:0; margin:0 0 0 10px; border-radius:50%; letter-spacing:0; vertical-align:middle; }
+  .card button.q, .card button.q:hover, .card button.q:focus { width:auto; margin:0 0 0 6px; padding:0 8px; border:0; background:none; box-shadow:none; color:var(--g); font:bold 1.2rem/1.5 "Courier New", ui-monospace, monospace; letter-spacing:0; vertical-align:baseline; animation:qflash .1s steps(1) infinite; }
+  .card button.q::before, .card button.q::after { content:none; }
+  @keyframes qflash { 50% { opacity:.15; } }
+  @media (prefers-reduced-motion: reduce) { .card button.q, .card button.q:hover, .card button.q:focus { animation:none; } }
   #filters { margin-top:14px; border:1px solid var(--line); padding:0 12px; }
   #filters summary { cursor:pointer; padding:10px 0; color:var(--g); font-weight:bold; text-transform:uppercase; letter-spacing:.1em; list-style:none; }
   #filters summary::-webkit-details-marker { display:none; }
@@ -157,12 +160,14 @@
   html.green #map .dot:hover, html.green #map .dot:focus, html.green #map .dot.on { fill:#eafff0; }
 </style>
 <script>
-  // ?theme=green or ?theme=color in the address works too
+  // ?theme=light or ?theme=green in the address works too
   (function () {
-    var t = (/[?&]theme=(green|color|day)/.exec(location.search) || [])[1];
+    var t = (/[?&]theme=(light|green|dark|amber|color|day)/.exec(location.search) || [])[1];
     try { if (t) localStorage.setItem("theme", t); else t = localStorage.getItem("theme"); } catch (e) {}
-    if (t === "green") document.documentElement.classList.add("green");
-    if (t === "day") document.documentElement.classList.add("light");
+    // older saved dark choices (night colour, amber) count as Green
+    var dark = t && t !== "light" && t !== "day";
+    var c = document.documentElement.classList;
+    if (dark) c.add("green"); else c.add("light");
   })();
 </script>
 <style>
@@ -345,7 +350,7 @@
 
 </main>
 
-<script src="churches.js"></script>
+<script src="churches.js?v=2"></script>
 <script>
 var listMissing = typeof CHURCHES === "undefined";
 if (listMissing) { var CHURCHES = []; var REPO_URL = ""; var CONTACT_EMAIL = ""; }
@@ -1346,15 +1351,15 @@ drawMap();
 <script>
   (function () {
     var b = document.getElementById("theme"), root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]');
-    function now() { return root.classList.contains("green") ? "green" : root.classList.contains("light") ? "day" : "color"; }
+    function now() { return root.classList.contains("green") ? "green" : "light"; }
     function show() {
-      b.textContent = "Screen: " + { color: "Night", day: "Day", green: "Green" }[now()];
-      if (meta) meta.content = now() === "day" ? "#f3ebd6" : "#000000";
+      b.textContent = "Screen: " + (now() === "green" ? "Green" : "Light");
+      if (meta) meta.content = now() === "light" ? "#f3ebd6" : "#000000";
     }
     b.addEventListener("click", function () {
-      var t = { color: "day", day: "green", green: "color" }[now()];
-      root.classList.toggle("light", t === "day"); root.classList.toggle("green", t === "green");
-      try { localStorage.setItem("theme", t); } catch (e) {}
+      var dark = now() === "light";
+      root.classList.toggle("light", !dark); root.classList.toggle("green", dark);
+      try { localStorage.setItem("theme", dark ? "green" : "light"); } catch (e) {}
       show();
     });
     show();
@@ -1544,10 +1549,20 @@ drawMap();
   function collect() {
     layers = ["country", "border", "lake"].map(function (name) {
       var all = [].slice.call(svg.querySelectorAll("path." + name));
-      return { name: name, sample: all[0], parts: all.map(function (p) { return { path: new Path2D(p.getAttribute("d")), box: p.getBBox(), len: p.getTotalLength ? p.getTotalLength() : 0 }; }) };
+      return { name: name, sample: all[0], parts: all.map(function (p) { return { path: new Path2D(p.getAttribute("d")), box: p.getBBox(), rings: rings(p.getAttribute("d")) }; }) };
     });
     box.classList.add("on"); svg.classList.add("oncanvas");
     colours();
+  }
+  // Each island or outline is timed by its own length. Timing a whole country at once made
+  // countries with many islands appear all at once instead of tracing.
+  function rings(d) {
+    return (d.match(/M[^M]+/g) || []).map(function (one) {
+      var n = one.match(/-?\d*\.?\d+(e-?\d+)?/g) || [], len = 0, i;
+      for (i = 2; i + 1 < n.length; i += 2) len += Math.hypot(n[i] - n[i - 2], n[i + 1] - n[i - 1]);
+      if (/z/i.test(one) && n.length > 3) len += Math.hypot(n[0] - n[n.length - 2], n[1] - n[n.length - 1]);
+      return { path: new Path2D(one), len: len };
+    });
   }
   function colours() {
     layers.forEach(function (l) { if (!l.sample) return; var c = getComputedStyle(l.sample); l.stroke = c.stroke; l.fill = c.fill; });
@@ -1567,9 +1582,13 @@ drawMap();
         l.parts.forEach(function (q) {
           var b = q.box;
           if (b.x + off > x2 || b.x + b.width + off < x || b.y > y2 || b.y + b.height < y) return;   // off screen
-          c.setLineDash(part < 1 ? [q.len * part, q.len + 1] : []);
-          if (l.name === "lake" && !(part < 1)) c.fill(q.path);
-          c.stroke(q.path);
+          if (part < 1) {   // tracing: one outline at a time
+            q.rings.forEach(function (r) { c.setLineDash([r.len * part, r.len + 1]); c.stroke(r.path); });
+          } else {
+            c.setLineDash([]);
+            if (l.name === "lake") c.fill(q.path);
+            c.stroke(q.path);
+          }
         });
       });
     });
