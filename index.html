@@ -259,10 +259,15 @@
   <p id="status" role="status"></p>
 </div>
 <div class="c-map tbox" data-t="MAP">
+  <div id="regions" role="group" aria-label="Part of the world"></div>
   <svg id="map" viewBox="82 250 270 180.55" role="group" aria-label="World map showing listed locations"></svg>
   <div id="zoom" hidden>
-    <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
-    <button type="button" id="zoomOut" aria-label="Zoom out">&minus;</button>
+    <button type="button" id="west" aria-label="Move map west">&#9664;</button>
+    <button type="button" id="north" aria-label="Move map north">&#9650;</button>
+    <button type="button" id="south" aria-label="Move map south">&#9660;</button>
+    <button type="button" id="zoomIn">Zoom in</button>
+    <button type="button" id="zoomOut">Zoom out</button>
+    <button type="button" id="east" aria-label="Move map east">&#9654;</button>
     <button type="button" id="zoomReset">Reset</button>
   </div>
   <p class="key muted">
@@ -286,7 +291,7 @@
 <section id="about" hidden>
   <h1>About</h1>
   <p>This site helps you find sedevacantist churches and related institutions with assuredly valid orders.</p>
-  <p>Listings are gathered from the groups' own directories and other public sources, last checked December 24, 2026. Each listing links to a source.</p>
+  <p>Listings are gathered from the groups' own directories and other public sources, last checked December 26, 2026. Each listing links to a source.</p>
   <p><strong>Please call before you visit.</strong> Mass times and locations change, and some places meet only once a month.</p>
   <p>Group labels and filters are provided to help you choose according to your own judgment about particular clergy and lines of orders.</p>
   <p>When you search, your location is sent to outside services (the US Census Bureau, Zippopotam.us, OpenStreetMap and OSRM) to find places and distances.</p>
@@ -654,22 +659,26 @@ function setupMap(svg, project, shape) {
     if (xy) node.setAttribute("transform", "translate(" + xy[0] + " " + xy[1] + ") scale(" + k + ")");
   }
   var placedAt = null, waiting = false;
+  function copy(x, near) { return x + 975 * Math.round((near - x) / 975); }
   function place() {
     var k = view.w / 975, zoomChanged = k !== placedAt;
     placedAt = k;
     var target = picked || near, end = target && target.xy;
     if (you && end) label.textContent = miText(target);
-    if (zoomChanged) CHURCHES.forEach(function (c) { if (c.dot) c.dot.setAttribute("transform", "translate(" + c.xy[0] + " " + c.xy[1] + ") scale(" + k + ")"); });
-    put(home, you, k);
+    var mid = view.x + view.w / 2;
+    CHURCHES.forEach(function (c) { if (c.dot) c.dot.setAttribute("transform", "translate(" + copy(c.xy[0], mid) + " " + c.xy[1] + ") scale(" + k + ")"); });
+    var here = you && [copy(you[0], mid), you[1]];
+    if (end) end = [copy(end[0], here ? here[0] : mid), end[1]];
+    put(home, here, k);
     line.style.display = you && end ? "" : "none";
-    put(label, you && end && [(you[0] + end[0]) / 2, (you[1] + end[1]) / 2 - 8 * k], k);
-    if (you && end) { line.setAttribute("x1", you[0]); line.setAttribute("y1", you[1]); line.setAttribute("x2", end[0]); line.setAttribute("y2", end[1]); }
+    put(label, here && end && [(here[0] + end[0]) / 2, (here[1] + end[1]) / 2 - 8 * k], k);
+    if (you && end) { line.setAttribute("x1", here[0]); line.setAttribute("y1", here[1]); line.setAttribute("x2", end[0]); line.setAttribute("y2", end[1]); }
   }
   function draw() {
     view.w = Math.min(975, Math.max(MIN, view.w));
     var h = view.w * R;
-    view.x = Math.min(975 - view.w, Math.max(0, view.x));
-    view.y = Math.min(652 - h, Math.max(0, view.y));
+    view.x -= 975 * Math.floor((view.x + view.w / 2) / 975);
+    view.y = Math.min(652 - h * .8, Math.max(-h * .2, view.y));
     svg.classList.toggle("zoomed", view.w < 974);
     // Finger and wheel events arrive faster than the screen refreshes, so repaint once per frame
     if (waiting) return;
@@ -685,6 +694,7 @@ function setupMap(svg, project, shape) {
     near = nearest && nearest.church;
     var end = near && (picked || near).xy;
     if (you && end) {
+      end = [copy(end[0], you[0]), end[1]];
       view.w = Math.min(975, Math.max(20, Math.abs(you[0] - end[0]) * 1.8, Math.abs(you[1] - end[1]) * 1.8 / R));
       view.x = (you[0] + end[0]) / 2 - view.w / 2;
       view.y = (you[1] + end[1]) / 2 - view.w * R / 2;
@@ -705,13 +715,14 @@ function setupMap(svg, project, shape) {
   }
   var middle = { x: 0.5, y: 0.5 };
   el("zoom").hidden = false;
-  el("zoomIn").addEventListener("click", function () { zoom(1.6, middle); });
+  el("zoomIn").addEventListener("click", function () {
+    var t = picked || near, p = t && [copy(t.xy[0], view.x + view.w / 2), t.xy[1]];
+    if (p && p[0] >= view.x && p[0] <= view.x + view.w && p[1] >= view.y && p[1] <= view.y + view.w * R) {
+      view.w /= 1.6; view.x = p[0] - view.w / 2; view.y = p[1] - view.w * R / 2; draw();
+    } else zoom(1.6, middle);
+  });
   el("zoomOut").addEventListener("click", function () { zoom(1 / 1.6, middle); });
   el("zoomReset").addEventListener("click", function () { view = { x: HOME.x, y: HOME.y, w: HOME.w }; draw(); });
-  svg.addEventListener("wheel", function (e) {
-    e.preventDefault();
-    zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, spot(e.clientX, e.clientY));
-  }, { passive: false });
   svg.addEventListener("pointerdown", function (e) {
     if (!Object.keys(pointers).length) moved = false;
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -719,6 +730,7 @@ function setupMap(svg, project, shape) {
   svg.addEventListener("pointermove", function (e) {
     var p = pointers[e.pointerId];
     if (!p) return;
+    return;   // the map is moved with the region buttons, not dragged
     var ids = Object.keys(pointers), r = svg.getBoundingClientRect();
     var dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (ids.length === 1) {
@@ -741,8 +753,16 @@ function setupMap(svg, project, shape) {
   window.addEventListener("pointercancel", lift);
   svg.addEventListener("click", function (e) { if (moved) { e.stopPropagation(); moved = false; } }, true);
 
+  function show(box) {                       // box: west, east, south, north
+    function x(lon) { return 487.5 + 975 / 360 * lon; }
+    function y(lat) { return 458 - 975 / (2 * Math.PI) * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); }
+    var w = Math.min(975, 1.06 * Math.max(x(box[1]) - x(box[0]), (y(box[2]) - y(box[3])) / R));
+    view = { x: (x(box[0]) + x(box[1])) / 2 - w / 2, y: (y(box[2]) + y(box[3])) / 2 - w * R / 2, w: w };
+    draw();
+  }
+  function pan(dx, dy) { view.x += dx * view.w * .35; view.y += dy * view.w * R * .35; draw(); }
   draw();
-  return { place: place, range: range };
+  return { place: place, range: range, show: show, pan: pan };
 }
 
 function loadScript(src) {
@@ -1388,27 +1408,28 @@ drawMap();
   // Two pictures sit under the markers. The back one holds the whole world and is drawn once,
   // so there is never a blank edge. The front one is a sharp copy of what you are looking at,
   // redrawn only when the map stops. While you drag, both are just slid: nothing is redrawn.
-  var done = null, timer = 0, EDGE = 0.4, backFor = 0, stale = false;
+  var done = null, timer = 0, EDGE = 0, backFor = 0, stale = false;
   function view() { return svg.getAttribute("viewBox").split(" ").map(Number); }
   function draw(c, k, x, y, x2, y2, line) {
-    c.setTransform(k, 0, 0, k, -x * k, -y * k);
-    c.lineWidth = line / k;
-    layers.forEach(function (l) {
-      c.strokeStyle = l.stroke; c.fillStyle = l.fill;
-      l.parts.forEach(function (q) {
-        var b = q.box;
-        if (b.x > x2 || b.x + b.width < x || b.y > y2 || b.y + b.height < y) return;   // off screen
-        if (l.name === "lake") c.fill(q.path);
-        c.stroke(q.path);
+    [-975, 0, 975].forEach(function (off) {
+      if (x2 < off || x > off + 975) return;
+      c.setTransform(k, 0, 0, k, (off - x) * k, -y * k);
+      c.lineWidth = line / k;
+      layers.forEach(function (l) {
+        c.strokeStyle = l.stroke; c.fillStyle = l.fill;
+        l.parts.forEach(function (q) {
+          var b = q.box;
+          if (b.x + off > x2 || b.x + b.width + off < x || b.y > y2 || b.y + b.height < y) return;   // off screen
+          if (l.name === "lake") c.fill(q.path);
+          c.stroke(q.path);
+        });
       });
     });
   }
-  // Phones have small maps and very fine screens: draw them sharper, and further past the edges
-  function small() { return svg.clientWidth < 700; }
-  function ratio() { return Math.min(small() ? 2.5 : 1.5, window.devicePixelRatio || 1); }
+  function ratio() { return Math.min(3, window.devicePixelRatio || 1); }
   function paintBack() {
     var w = svg.clientWidth, d = ratio();
-    if (!layers || !w) return;
+    return;   // not needed without dragging
     backFor = w;
     back.width = Math.round(Math.min(small() ? 3072 : 3600, w * d * 975 / 270));
     back.height = Math.round(back.width * 652 / 975);
@@ -1427,7 +1448,7 @@ drawMap();
     if (!layers) return;
     var v = view(), w = svg.clientWidth, h = svg.clientHeight, d = ratio();
     if (!w) return;
-    EDGE = small() ? 0.75 : 0.4;
+    EDGE = 0;
     stale = false;
     var cw = w * (1 + 2 * EDGE), ch = h * (1 + 2 * EDGE);
     if (cv.width !== Math.round(cw * d) || cv.height !== Math.round(ch * d)) {
@@ -1440,13 +1461,7 @@ drawMap();
     done = { x: x, y: y, w: v[2] };
     slide();
   }
-  function follow() {
-    if (!done) return refresh();
-    slide();
-    stale = true;
-    clearTimeout(timer);
-    timer = setTimeout(paint, 180);
-  }
+  function follow() { paint(); }
   function refresh() { paintBack(); paint(); }
   // sharpen as soon as the finger or mouse lets go
   ["pointerup", "pointercancel"].forEach(function (type) {
@@ -1505,6 +1520,102 @@ drawMap();
     var h = document.getElementById("home"), note = document.getElementById("mineNote");
     note.textContent = h.firstChild ? "" : "No chapel starred yet. Open a listing and choose Set as my chapel.";
     if (h.firstChild) h.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+</script>
+<style>
+  /* what the map box shows while its files arrive */
+  .loader { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; pointer-events:none; color:var(--gold); font-weight:bold; font-size:clamp(.72rem, 3.2vw, .95rem); letter-spacing:.06em; white-space:pre; line-height:1.7; animation:fadein .1s .15s both; }
+  .loader span { display:block; }
+  .loader i { font-style:normal; color:var(--text); }
+  @keyframes fadein { from { opacity:0; } }
+</style>
+<script>
+(function () {
+  var svg = document.getElementById("map"), box = svg.parentNode, note = document.getElementById("mapNote");
+  if (svg.querySelector(".dot")) return;
+  var steps = [["DRAWING TOOLS", ["d3-array", "d3-geo@", "topojson-client"]], ["COASTLINES", ["countries-50m"]], ["STATE LINES", ["states-10m"]], ["GREAT LAKES", ["ne_50m_lakes"]]];
+  var got = [], tick = 0, el = document.createElement("div");
+  el.className = "loader"; el.setAttribute("aria-hidden", "true"); box.appendChild(el);
+  var dead = false;
+  function show() {
+    if (dead) return;
+    var done = 0, rows = steps.map(function (s) {
+      var ok = s[1].every(function (part) { return got.some(function (u) { return u.indexOf(part) >= 0; }); });
+      if (ok) done++;
+      return "<span>> " + (s[0] + " ................").slice(0, 17) + " <i>" + (ok ? "OK" : tick % 2 ? "_ " : "  ") + "</i></span>";
+    });
+    var n = done * 4;
+    el.innerHTML = rows.join("") + "<span>[<i>" + "█".repeat(n) + "</i>" + "·".repeat(16 - n) + "]</span>";
+  }
+  if (window.PerformanceObserver) try {
+    new PerformanceObserver(function (list) { list.getEntries().forEach(function (e) { got.push(e.name); }); show(); }).observe({ type: "resource", buffered: true });
+  } catch (e) {}
+  var timer = setInterval(function () { tick++; check(); if (tick > 80) { dead = true; clearInterval(timer); el.remove(); } }, 250);   // never stays more than 20 seconds
+  function check() {
+    if (svg.querySelector(".dot")) { clearInterval(timer); el.remove(); }
+    else if (note.textContent.indexOf("isn't available") >= 0) { dead = true; clearInterval(timer); el.innerHTML = "<span>> MAP OFFLINE</span><span><i>SEARCH STILL WORKS</i></span>"; }
+    else show();
+  }
+  new MutationObserver(check).observe(note, { childList: true, characterData: true, subtree: true });
+  check();
+})();
+</script>
+<style>
+  #regions { display:flex; flex-wrap:wrap; gap:2px 4px; margin:0 0 6px; }
+  #regions button { width:auto; margin:0; padding:5px 6px; border:0; background:transparent; color:var(--gold); font-size:.8rem; letter-spacing:0; }
+  #regions button::before { content:"[ "; } #regions button::after { content:" ]"; }
+  #regions button[aria-pressed=true], #regions button:hover { background:var(--gold); color:#0c0a09; }
+  .c-map .mapbox { margin-top:0; }
+  #map, #map.zoomed { touch-action:auto; cursor:default; }
+  #zoomReset { display:none; }
+  @media (min-width:1100px) and (min-height:560px) { .mapbox { width:min(100%, calc((100vh - 305px) * 1.495)); } }
+</style>
+<script>
+(function () {
+  // west, east, south, north: each continent from end to end
+  var REGIONS = [["USA", [-126, -66, 24, 50]], ["N. America", [-170, -50, 7, 75]], ["S. America", [-82, -34, -56, 13]], ["Europe", [-25, 45, 34, 72]],
+                 ["Africa", [-19, 52, -36, 38]], ["Asia", [26, 180, -11, 77]], ["Oceania", [110, 180, -48, 0]], ["World", [-180, 180, -56, 80]]];
+  var bar = document.getElementById("regions"), buttons = [];
+  function mark(on) { buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b === on)); }); }
+  REGIONS.forEach(function (r) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = r[0];
+    b.addEventListener("click", function () {
+      if (!mapApi) return;                    // map still loading
+      mark(b);
+      mapApi.show(r[1]);
+    });
+    bar.appendChild(b); buttons.push(b);
+  });
+  mark(buttons[0]);
+  // a search moves the map by itself, so no region stays highlighted
+  document.getElementById("searchForm").addEventListener("submit", function () { mark(null); });
+  document.getElementById("locate").addEventListener("click", function () { mark(null); });
+  var note = document.getElementById("mapNote"), tip = "Pick a region and tap a marker for details. The arrows move the map. Zoom in heads for the marker you chose.";
+  // open on the USA, where most listings are
+  var started = setInterval(function () { if (mapApi) { clearInterval(started); if (!lastHere) mapApi.show(REGIONS[0][1]); } }, 100);
+  new MutationObserver(function () { if (note.textContent.indexOf("Pinch") >= 0) note.textContent = tip; }).observe(note, { childList: true });
+  if (note.textContent.indexOf("Pinch") >= 0) note.textContent = tip;
+})();
+</script>
+<style>
+  #zoom { flex-wrap:wrap; justify-content:center; gap:0 4px; }
+  /* arrows on the first line (left, up, down, right), zoom on the second */
+  #west { order:1; } #north { order:2; } #south { order:3; } #east { order:4; } #zoomIn { order:6; } #zoomOut { order:7; }
+  #zoom::after { content:""; order:5; flex-basis:100%; }
+  #zoom[hidden] { display:none; }
+  #zoom #west, #zoom #north, #zoom #south, #zoom #east { min-width:52px; }
+  #zoom button { padding-left:3px; padding-right:3px; letter-spacing:0; font-size:.75rem; white-space:nowrap; }
+  #regions button[aria-pressed=true] { animation:pick 1s steps(1) infinite; }
+  @keyframes pick { 50% { background:transparent; color:var(--gold); } }
+  @media (prefers-reduced-motion: reduce) { #regions button[aria-pressed=true] { animation:none; } }
+</style>
+<script>
+  [["west", -1, 0], ["north", 0, -1], ["south", 0, 1], ["east", 1, 0]].forEach(function (d) {
+    document.getElementById(d[0]).addEventListener("click", function () {
+      if (!mapApi) return;
+      mapApi.pan(d[1], d[2]);
+      [].forEach.call(document.querySelectorAll("#regions button"), function (b) { b.setAttribute("aria-pressed", "false"); });
+    });
   });
 </script>
 </body>
