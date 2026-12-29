@@ -4,28 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sedevacantist Chapels by Organization | Sede Seek</title>
-<meta name="description" content="List of sedevacantist and traditional Catholic chapels, schools, convents and seminaries with addresses, Mass times and phone numbers, by organization, in the United States and worldwide.">
+<meta name="description" content="List of sedevacantist, traditional Catholic chapels, schools, convents and seminaries with addresses, Mass times and phone numbers, by organization, in the United States and worldwide.">
 <link rel="canonical" href="https://sedevacantistmap.com/chapels.html">
 <link rel="icon" type="image/png" href="icon-192.png?v=8">
+<script>
+  // same Light or Green screen as the map (the choice is saved by the homepage)
+  function theme() {
+    var t; try { t = localStorage.getItem("theme"); } catch (e) {}
+    document.documentElement.className = t && t !== "light" && t !== "day" ? "green" : "light";
+  }
+  theme(); addEventListener("pageshow", theme); addEventListener("storage", theme);
+</script>
 <style>
-  body { background:#000; color:#33ff66; font:16px/1.45 'Courier New', monospace; max-width:720px; margin:0 auto; padding:16px; }
-  a { color:#33ff66; }
+  :root { --bg:#000; --g:#33ff66; --text:#33ff66; --dim:#7fd99a; --rule:#1c8a3c; --depth:#157a34; --head:#33ff66; }
+  html.light { color-scheme:light; --bg:#f3ebd6; --g:#9c2f2a; --text:#2b2117; --dim:#55472f; --rule:#b5a077; --depth:#9c2f2a; --head:#76580f; }
+  body { background:var(--bg); color:var(--text); font:16px/1.45 'Courier New', monospace; max-width:720px; margin:0 auto; padding:16px; }
+  a { color:var(--g); }
   h1 { font-size:1.4rem; } h2, .org { display:flex; align-items:center; gap:14px; }
-  h2 { font-size:1.15rem; border-bottom:2px solid #33ff66; padding:26px 0 8px; }
+  h2 { font-size:1.15rem; border-bottom:2px solid var(--g); padding:26px 0 8px; }
   h3 { font-size:1.05rem; text-transform:uppercase; letter-spacing:.14em; margin-bottom:0; }
-  h4 { font-size:1rem; border-bottom:1px solid #1c8a3c; margin-bottom:0; } h5 { font-size:1rem; margin:0; }
-  .org { border:1px solid #1c8a3c; padding:8px 12px; margin-bottom:8px; text-decoration:none; }
+  h3, h4 { color:var(--head); } h4 { font-size:1rem; border-bottom:1px solid var(--rule); margin-bottom:0; } h5 { font-size:1rem; margin:0; }
+  .org { border:1px solid var(--rule); padding:8px 12px; margin-bottom:8px; text-decoration:none; }
   .em { flex:0 0 auto; width:108px; height:39px; fill:none; stroke-linejoin:miter; stroke-miterlimit:3; stroke-linecap:square; }
   h2 { flex-direction:column; gap:6px; text-align:center; } h2 + .site, h2 ~ .site { text-align:center; } h2 .em { width:172px; height:62px; }
-  .em .back { stroke:#157a34; stroke-width:8; } .em .edge { stroke:#33ff66; stroke-width:8; } .em .core { stroke:#000; stroke-width:4; }
+  .em .back { stroke:var(--depth); stroke-width:8; } .em .edge { stroke:var(--g); stroke-width:8; } .em .core { stroke:var(--bg); stroke-width:4; }
+  html.light .em .back { display:none; }
   .site { margin:6px 0; overflow-wrap:anywhere; }
   article { margin:14px 0; } article p { margin:2px 0; overflow-wrap:anywhere; }
-  .k, .w, small, .note { color:#7fd99a; font-size:.9rem; }
+  .k, .w, small, .note { color:var(--dim); font-size:.9rem; }
 </style>
 </head>
 <body id="top">
 <p><a href="./">&lt; Back to the map</a></p>
-<h1>Sedevacantist and traditional Catholic chapels</h1>
+<h1>Traditional Catholic Chapels</h1>
 <p>Chapels, schools, convents and seminaries listed on Sede Seek. Details change, so confirm Mass times before you go.</p>
 <nav><a class="org" href="#cmri"><svg class="em" viewBox="0 0 144 52" aria-hidden="true"><path class="back" transform="translate(18 4) skewX(-10)" d="M20 4H8L2 10V30L8 36H20"/><path class="back" transform="translate(49 4) skewX(-10)" d="M4 36V4H7L12 16L17 4H20V36"/><path class="back" transform="translate(80 4) skewX(-10)" d="M3 36V4H16L21 9V16L16 21H3M12 22L20 36"/><path class="back" transform="translate(111 4) skewX(-10)" d="M4 4H20M12 4V36M4 36H20"/><path class="core" transform="translate(18 4) skewX(-10)" d="M20 4H8L2 10V30L8 36H20"/><path class="core" transform="translate(49 4) skewX(-10)" d="M4 36V4H7L12 16L17 4H20V36"/><path class="core" transform="translate(80 4) skewX(-10)" d="M3 36V4H16L21 9V16L16 21H3M12 22L20 36"/><path class="core" transform="translate(111 4) skewX(-10)" d="M4 4H20M12 4V36M4 36H20"/><path class="edge" transform="translate(14 8) skewX(-10)" d="M20 4H8L2 10V30L8 36H20"/><path class="edge" transform="translate(45 8) skewX(-10)" d="M4 36V4H7L12 16L17 4H20V36"/><path class="edge" transform="translate(76 8) skewX(-10)" d="M3 36V4H16L21 9V16L16 21H3M12 22L20 36"/><path class="edge" transform="translate(107 8) skewX(-10)" d="M4 4H20M12 4V36M4 36H20"/><path class="core" transform="translate(14 8) skewX(-10)" d="M20 4H8L2 10V30L8 36H20"/><path class="core" transform="translate(45 8) skewX(-10)" d="M4 36V4H7L12 16L17 4H20V36"/><path class="core" transform="translate(76 8) skewX(-10)" d="M3 36V4H16L21 9V16L16 21H3M12 22L20 36"/><path class="core" transform="translate(107 8) skewX(-10)" d="M4 4H20M12 4V36M4 36H20"/></svg><span>Congregation of Mary Immaculate Queen (CMRI)</span></a>
 <a class="org" href="#imbc"><svg class="em" viewBox="0 0 144 52" aria-hidden="true"><path class="back" transform="translate(18 4) skewX(-10)" d="M4 4H20M12 4V36M4 36H20"/><path class="back" transform="translate(49 4) skewX(-10)" d="M4 36V4H7L12 16L17 4H20V36"/><path class="back" transform="translate(80 4) skewX(-10)" d="M3 4H15L20 9V15L15 20H3M15 20L21 25V31L16 36H3V4"/><path class="back" transform="translate(111 4) skewX(-10)" d="M20 4H8L2 10V30L8 36H20"/><path class="core" transform="translate(18 4) skewX(-10)" d="M4 4H20M12 4V36M4 36H20"/><path class="core" transform="translate(49 4) skewX(-10)" d="M4 36V4H7L12 16L17 4H20V36"/><path class="core" transform="translate(80 4) skewX(-10)" d="M3 4H15L20 9V15L15 20H3M15 20L21 25V31L16 36H3V4"/><path class="core" transform="translate(111 4) skewX(-10)" d="M20 4H8L2 10V30L8 36H20"/><path class="edge" transform="translate(14 8) skewX(-10)" d="M4 4H20M12 4V36M4 36H20"/><path class="edge" transform="translate(45 8) skewX(-10)" d="M4 36V4H7L12 16L17 4H20V36"/><path class="edge" transform="translate(76 8) skewX(-10)" d="M3 4H15L20 9V15L15 20H3M15 20L21 25V31L16 36H3V4"/><path class="edge" transform="translate(107 8) skewX(-10)" d="M20 4H8L2 10V30L8 36H20"/><path class="core" transform="translate(14 8) skewX(-10)" d="M4 4H20M12 4V36M4 36H20"/><path class="core" transform="translate(45 8) skewX(-10)" d="M4 36V4H7L12 16L17 4H20V36"/><path class="core" transform="translate(76 8) skewX(-10)" d="M3 4H15L20 9V15L15 20H3M15 20L21 25V31L16 36H3V4"/><path class="core" transform="translate(107 8) skewX(-10)" d="M20 4H8L2 10V30L8 36H20"/></svg><span>Institute of Mother of Good Counsel (IMBC)</span></a>
