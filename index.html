@@ -2159,5 +2159,72 @@ drawMap();
   .creed em { display:block; font-weight:normal; font-size:.72rem; letter-spacing:.22em; color:var(--dim); }
   html.green .creed, html.green .creed em { color:#33ff66; }
 </style>
+<style>
+  /* simpler calendar: no vestment colors, the extras folded away (calendar.js itself is untouched) */
+  #cal .cal-line, #cal .vkey, #cal .cal-diff, #cal .cal-dot, #cal .cal-key .cal-gone, .cal-bar, .cal-dot, .cal-gone { display:none !important; }
+  .cal-fold > summary { cursor:pointer; list-style:none; display:block; padding:10px 0; margin-top:6px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; font-size:.85rem; }
+  .cal-fold > summary::-webkit-details-marker { display:none; }
+  .cal-fold > summary::before { content:"[+] "; }
+  .cal-fold[open] > summary::before { content:"[\2212] "; }
+</style>
+<script>
+  (function () {
+    var page = document.getElementById("cal");
+    function fold(title) {
+      var d = document.createElement("details"), t = document.createElement("summary");
+      d.className = "cal-fold"; t.textContent = title; d.appendChild(t); return d;
+    }
+    function tidy() {
+      // the key to the symbols waits behind a button
+      var key = page.querySelector(".cal-key");
+      if (key && !key.closest(".cal-fold")) {
+        var d = fold("What the symbols mean"); key.before(d); d.appendChild(key);
+        [].forEach.call(key.children, function (c) { if (c.querySelector(".cal-diff")) c.classList.add("cal-gone"); });
+      }
+      var note = page.querySelector(".cal-priest");
+      if (note && !note.dataset.tidy && note.querySelector(".in-green")) {
+        note.dataset.tidy = 1; note.textContent = "Tap a day for everything about it. Confirm fasting days with your priest.";
+      }
+      // each day: feast, then fasting; missal details folded; no vestments
+      [].forEach.call(page.querySelectorAll(".cal-row"), function (row) {
+        var card = row.parentNode;
+        if (card.dataset.tidy || card.classList.contains("cal-fold")) return;
+        card.dataset.tidy = 1;
+        var rows = [].filter.call(card.children, function (c) { return c.classList.contains("cal-row"); }), more = fold("For your missal"), feast, fast;
+        rows.forEach(function (r) {
+          var label = (r.querySelector(".cal-label") || {}).textContent || "";
+          if (/^Vestments/.test(label)) r.classList.add("cal-gone");
+          else if (/^Feast/.test(label)) feast = r;
+          else if (/^Fasting/.test(label)) fast = r;
+          else if (/^(Rank|Commemorations|Mass to use|What to read)/.test(label)) more.appendChild(r);
+        });
+        if (feast && fast) feast.after(fast);
+        if (more.children.length > 1) card.appendChild(more);
+      });
+    }
+    new MutationObserver(tidy).observe(page, { childList: true, subtree: true });
+    tidy();
+    // the Today box on the front page: leave out the color there too
+    function plain() {
+      [].forEach.call(document.querySelectorAll(".cal-main > .cal-small"), function (n) {
+        var t = n.textContent.replace(/^(White|Red|Violet|Green|Black|Rose|Gold)\b[^.]*\.\s*/, "");
+        if (t !== n.textContent) n.textContent = t;
+      });
+    }
+    new MutationObserver(plain).observe(document.body, { childList: true, subtree: true });
+    plain();
+  })();
+</script>
+<style>
+  /* the chosen day flashes like the chosen marker on the map */
+  #cal .cal-cell.cal-picked, #cal .cal-cell.cal-picked:hover { animation:dayflash .7s steps(1) infinite; }
+  @keyframes dayflash { 0% { background:var(--g); color:var(--on); } 50% { background:transparent; color:var(--g); } }
+  #cal .cal-grid { --on:#000; }
+  html.light:not(.green) #cal .cal-grid { --on:#f3ebd6; --g:#9c2f2a; }
+  #cal .cal-cell.cal-picked .cal-num { color:inherit; background:transparent; }
+  #cal .cal-cell.cal-picked .cal-icons svg { animation:iconflash .7s steps(1) infinite; }
+  @keyframes iconflash { 0% { stroke:var(--on); } 50% { stroke:var(--g); } }
+  @media (prefers-reduced-motion: reduce) { #cal .cal-cell.cal-picked { animation:none; background:var(--g); color:var(--on); } #cal .cal-cell.cal-picked .cal-icons svg { animation:none; stroke:var(--on); } }
+</style>
 </body>
 </html>
