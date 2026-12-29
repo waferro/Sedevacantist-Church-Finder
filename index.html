@@ -2057,5 +2057,18 @@ drawMap();
   html.green #map .you { fill:#000 !important; stroke:#33ff66 !important; }
   html.light:not(.green) #map .you { fill:#f3ebd6 !important; stroke:#9c2f2a; }
 </style>
+<style>
+  /* chosen marker: the whole shape flashes solid in one color, with no pale center */
+  #map .dot.on, html.green #map .dot.on, html.light:not(.green) #map .dot.on { animation:flash .7s steps(1) infinite; opacity:1; }
+  @keyframes flash { 0% { fill:var(--mark); stroke:var(--mark); opacity:1; } 50% { fill:transparent; stroke:var(--mark); opacity:1; } }
+  #map { --mark:#33ff66; }
+  html.light:not(.green) #map { --mark:#9c2f2a; }
+  @media (prefers-reduced-motion: reduce) { #map .dot.on, html.green #map .dot.on, html.light:not(.green) #map .dot.on { animation:none; fill:var(--mark); stroke:var(--mark); } }
+  /* bigger buttons for moving and zooming the map */
+  #zoom { gap:8px; margin-top:6px; }
+  #zoom button { font-size:1.05rem; min-height:48px; padding:8px 10px; margin-top:0; }
+  #zoom #west, #zoom #north, #zoom #south, #zoom #east { min-width:68px; font-size:1.2rem; }
+  #zoom #zoomIn, #zoom #zoomOut { min-width:140px; }
+</style>
 </body>
 </html>
