@@ -2266,15 +2266,15 @@ drawMap();
   })();
 </script>
 <style>
-  /* calendar backdrop: a wheel of the church year, with a sun and clouds by day, a moon and stars by night */
+  /* calendar backdrop: a wheel of the church year, with the sun at its center by day, the moon and stars by night */
   #calsky { position:fixed; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; fill:none; stroke:var(--g); }
   html.light:not(.green) #calsky { stroke:var(--gold); }
   #calsky text { stroke:none; fill:var(--g); font-family:'Courier New', monospace; font-weight:bold; letter-spacing:.15em; }
   html.light:not(.green) #calsky text, html.light:not(.green) #calsky .solid { fill:var(--gold); }
   #calsky .solid { fill:var(--g); stroke:none; }
   #calsky .wheel { opacity:.2; } #calsky .stars { opacity:.45; } #calsky .moon { opacity:.35; }
-  #calsky .orb { opacity:.42; stroke-width:1; stroke-linecap:round; stroke-linejoin:round; }
-  #calsky .clouds { opacity:.3; stroke-linecap:round; stroke-linejoin:round; } #calsky .stars { opacity:.55; }
+  #calsky .orb { opacity:.3; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round; }
+  #calsky .stars { opacity:.55; }
 </style>
 <script>
   (function () {
@@ -2292,15 +2292,9 @@ drawMap();
       var n = new Date(), y = n.getFullYear(), today = utc(y, n.getMonth() + 1, n.getDate()), start = utc(y, 1, 1), len = utc(y + 1, 1, 1) - start;
       var W = innerWidth, H = innerHeight, svg = document.createElementNS(NS, "svg");
       svg.id = "calsky"; svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("aria-hidden", "true");
-      // by day a sun among clouds, by night a moon among stars
-      var hour = n.getHours(), sunup = hour >= 6 && hour < 18, size = Math.max(170, Math.min(340, Math.min(W, H) * .42));
-      if (sunup) {
-        var clouds = el(svg, "g", { "class": "clouds" }), u = Math.max(.7, Math.min(1.4, W / 1100));
-        [[.04, .30, 1.3], [.56, .13, 1], [.80, .74, 1.5], [.10, .82, 1], [.40, .55, .8]].forEach(function (c) {
-          el(clouds, "path", { "vector-effect": "non-scaling-stroke", transform: "translate(" + c[0] * W + " " + c[1] * H + ") scale(" + c[2] * u + ")",
-            d: "M10 60C-6 60-6 36 14 36C12 18 40 10 50 26C56 2 100 0 106 28C124 14 150 28 140 44C164 40 168 60 148 60ZM22 70H112M128 70H146" });
-        });
-      } else {
+      // by day the sun, by night the moon among stars
+      var hour = n.getHours(), sunup = hour >= 6 && hour < 18;
+      if (!sunup) {
         var stars = el(svg, "g", { "class": "stars" }), seed = 7;
         var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
         for (var i = 0; i < Math.min(130, W * H / 7000); i++) {
@@ -2309,12 +2303,12 @@ drawMap();
           else el(stars, "rect", { x: x, y: yy, width: 1.8, height: 1.8, "class": "solid" });
         }
       }
-      var orb = el(svg, "svg", { "class": "orb", viewBox: "0 0 100 100", width: size, height: size, overflow: "visible",
-        x: sunup ? (W > 1000 ? W * .03 : -size * .3) : (W > 1000 ? W * .52 : W - size * .7), y: H * .04 });
-      orb.innerHTML = sunup ? SUN : MOON;
-      [].forEach.call(orb.querySelectorAll("*"), function (e) { e.setAttribute("vector-effect", "non-scaling-stroke"); });
       // the wheel: the year goes round once, with today at the top
       var R = Math.max(170, Math.min(W, H) * .47), g = el(svg, "g", { "class": "wheel", transform: "translate(" + W / 2 + " " + H * .52 + ")" });
+      var size = R * 1.05, orb = el(svg, "svg", { "class": "orb", viewBox: "0 0 100 100", width: size, height: size, overflow: "visible",
+        x: W / 2 - size / 2, y: H * .52 - size / 2 });
+      orb.innerHTML = sunup ? SUN : MOON;
+      [].forEach.call(orb.querySelectorAll("*"), function (e) { e.setAttribute("vector-effect", "non-scaling-stroke"); });
       function ang(d) { return (d - today) / len * 2 * Math.PI; }
       function pt(a, r) { return (r * Math.sin(a)).toFixed(1) + " " + (-r * Math.cos(a)).toFixed(1); }
       [1, .93, .8].forEach(function (k) { el(g, "circle", { r: R * k }); });
