@@ -727,7 +727,7 @@ function setupMap(svg, project, shape, geo) {
   var you = null, near = null, plot = 0, tracing = false, began = 0;
   var proj = d3.geoOrthographic().clipAngle(90).precision(.4);
   var line = shape("line", { "class": "range" });
-  var home = shape("path", { d: "M0 0L-13 -21A15.4 15.4 0 1 1 13 -21ZM-5 -29a5 5 0 1 0 10 0a5 5 0 1 0 -10 0", "class": "you" });
+  var home = shape("path", { d: "M0 0L-7 -12H-13V-38H13V-12H7ZM-5 -30H5V-20H-5Z", "class": "you" });
   var label = shape("text", { "class": "label", "text-anchor": "middle" });
   var samples = ["country", "border", "lake"].map(function (n) { return shape("path", { d: "", "class": n }); });
   svg.classList.add("oncanvas"); box.classList.add("on");
@@ -2046,9 +2046,9 @@ drawMap();
 </script>
 <style>
   /* your location: a line-drawn pin in the screen's ink */
-  #map .you { fill:#000 !important; stroke:var(--g); stroke-width:1.8; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+  #map .you { fill:#000 !important; stroke:var(--g); stroke-width:1.8; stroke-linejoin:miter; vector-effect:non-scaling-stroke; }
   html.green #map .you { fill:#000 !important; stroke:#33ff66 !important; }
-  html.light:not(.green) #map .you { fill:#fff !important; stroke:#2b2117; }
+  html.light:not(.green) #map .you { fill:#f3ebd6 !important; stroke:#76580f; }
 </style>
 </body>
 </html>
