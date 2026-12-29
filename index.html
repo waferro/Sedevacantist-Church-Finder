@@ -60,13 +60,9 @@
   #map .border { fill:none; stroke-width:1; vector-effect:non-scaling-stroke; }
   #map { user-select:none; }
   #zoom { display:flex; }
-  #map .land { fill:none; stroke:var(--g); stroke-width:1.5; vector-effect:non-scaling-stroke; filter:drop-shadow(0 0 3px var(--g)); }
   #map .dot { stroke-width:2; cursor:pointer; }
   #map, #map .dot { -webkit-tap-highlight-color:transparent; }
   #map .dot:focus { outline:none; }   /* the marker itself lights up instead of showing a box */
-  #map .dot.on { animation:blink .34s steps(1) infinite; }
-  @keyframes blink { 50% { opacity:.15; } }
-  @media (prefers-reduced-motion: reduce) { #map .dot.on { animation:none; } }
   #map .range { stroke:var(--g); stroke-width:1.5; stroke-dasharray:6 5; vector-effect:non-scaling-stroke; pointer-events:none; }
   #map .label { fill:var(--g); font-size:14px; font-weight:bold; paint-order:stroke; stroke-width:4px; pointer-events:none; }
   #map .you { stroke:var(--g); stroke-width:3; pointer-events:none; }
@@ -132,7 +128,6 @@
   html.green #map .country { stroke:#1f9e47; }
   html.green #map .lake { stroke:#1f9e47; }
   html.green #map .border { stroke:var(--line); }
-  html.green #map .dot:hover, html.green #map .dot:focus, html.green #map .dot.on { fill:#eafff0; }
 </style>
 <script>
   // ?theme=light or ?theme=green in the address works too
@@ -263,7 +258,6 @@
     <button type="button" id="zoomIn">Zoom in</button>
     <button type="button" id="zoomOut">Zoom out</button>
     <button type="button" id="east" aria-label="Move map east">&#9654;</button>
-    <button type="button" id="zoomReset">Reset</button>
   </div>
   <p class="key muted">
     <span><svg class="k-church" viewBox="-9 -9 18 18"><path d="M0 -7l7 7l-7 7l-7 -7Z"/></svg>Church</span>
@@ -1089,7 +1083,7 @@ drawMap();
 (function () {
   var svg = document.getElementById("scene"), NS = "http://www.w3.org/2000/svg";
   function path() { var p = document.createElementNS(NS, "path"); svg.appendChild(p); return p; }
-  var far = path(), sky = path(), hill = path(), near = path(), moving = path(), sight = 82, lights = "", woods = "";
+  var far = path(), sky = path(), hill = path(), near = path(), moving = path(), sight = 82;
   sky.setAttribute("class", "sky"); hill.setAttribute("class", "hill"); moving.setAttribute("class", "sky");
   far.setAttribute("style", "opacity:.55");   // dimmer, so the foreground stands out
 
@@ -1141,22 +1135,11 @@ drawMap();
 
   // ---- Drawing pieces ----
   function line(points) { return "M" + points.join("L"); }
-  function cross(x, foot, h) { return "M" + x + " " + foot + "v" + -h + "M" + (x - h * 0.26) + " " + (foot - h * 0.7) + "h" + h * 0.52; }
   function ring(x, y, r) { return "M" + (x - r) + " " + y + "a" + r + " " + r + " 0 1 0 " + 2 * r + " 0a" + r + " " + r + " 0 1 0 " + -2 * r + " 0"; }
   function star(x, y, r) {
     return "M" + x + " " + (y - r) + "v" + 2 * r + "M" + (x - r) + " " + y + "h" + 2 * r +
            "M" + (x - r / 2) + " " + (y - r / 2) + "l" + r + " " + r + "M" + (x + r / 2) + " " + (y - r / 2) + "l" + -r + " " + r;
   }
-  function flame(x, y, s) { return "M" + x + " " + y + "l" + -2 * s + " " + -3 * s + "l" + 2 * s + " " + -5 * s + "l" + 2 * s + " " + 5 * s + "Z"; }
-  function rays(x, y, from, to, n) {
-    var d = "";
-    for (var i = 0; i < n; i++) {
-      var a = 2 * Math.PI * i / n, len = i % 2 ? to - (to - from) / 2.5 : to;
-      d += line([[x + from * Math.cos(a), y + from * Math.sin(a)], [x + len * Math.cos(a), y + len * Math.sin(a)]]);
-    }
-    return d;
-  }
-  function sun(x, y) { return ring(x, y, 11) + rays(x, y, 15, 23, 12); }
   // ---- The foreground, built from 3D line shapes ----
   // Points are [x, y, depth]: x and y match the 400 x 130 picture, depth is positive going away
   var model = [], ink = "";
@@ -1182,12 +1165,7 @@ drawMap();
     return pts;
   }
   function ball(x, y, z, r) { circle(x, y, z, r, 10); circle(x, y, z, r, 10, "flat"); circle(x, y, z, r, 10, "side"); }
-  function cone(x, top, foot, z, r, n) {
-    var base = circle(x, foot, z, r, n || 6, "flat");
-    base.forEach(function (p) { L(p, [x, top, z]); });
-  }
   function box(x, y, z, w, h, d) { slab([[x - w, y], [x + w, y], [x + w, y - h], [x - w, y - h]], d, z); }
-  function prism(x, y, z, top, foot, n) { var a = circle(x, y, z, top, n, "flat"), b = circle(x, foot.y, z, foot.r, n, "flat"); a.forEach(function (p, i) { L(p, b[i]); }); }
   function star3(x, y, z, r) {
     paint("gold", function () {
     L([x - r, y, z], [x + r, y, z]); L([x, y - r, z], [x, y + r, z]); L([x, y, z - r], [x, y, z + r]);
@@ -1659,8 +1637,7 @@ drawMap();
   #regions button::before { content:"[ "; } #regions button::after { content:" ]"; }
   #regions button[aria-pressed=true], #regions button:hover { background:var(--gold); color:#0c0a09; }
   .c-map .mapbox { margin-top:0; }
-  #map, #map.zoomed { touch-action:auto; cursor:default; }
-  #zoomReset { display:none; }
+  #map { touch-action:auto; cursor:default; }
   @media (min-width:1100px) and (min-height:560px) { .mapbox { width:min(100%, calc((100vh - 305px) * 1.495)); } }
 </style>
 <script>
@@ -1734,7 +1711,6 @@ drawMap();
   html.light:not(.green) #map .lake { stroke:#6e531c; }
   html.light:not(.green) #map .border { stroke:#b5a077; }
   html.light:not(.green) #map .you { fill:#fff; }
-  html.light:not(.green) #map .dot:hover, html.light:not(.green) #map .dot:focus, html.light:not(.green) #map .dot.on { fill:var(--red); }
   html.light:not(.green) .cal-W { box-shadow:inset 0 0 0 1px #8a7a5c; }
   html.light:not(.green) #cal .cal-cell.cal-now .cal-num { color:#fbf6e8; }
   html.light:not(.green) .cal-ic-meat { stroke:#1d6398; } html.light:not(.green) .cal-ic-fast { stroke:#5f42a8; } html.light:not(.green) .cal-ic-ember { stroke:#a84e00; }
@@ -2064,6 +2040,7 @@ drawMap();
   #map { --mark:#33ff66; }
   html.light:not(.green) #map { --mark:#9c2f2a; }
   @media (prefers-reduced-motion: reduce) { #map .dot.on, html.green #map .dot.on, html.light:not(.green) #map .dot.on { animation:none; fill:var(--mark); stroke:var(--mark); } }
+  #map .dot:hover:not(.on), #map .dot:focus:not(.on) { stroke-width:3.5; }
   /* bigger buttons for moving and zooming the map */
   #zoom { gap:8px; margin-top:6px; }
   #zoom button { font-size:1.05rem; min-height:48px; padding:8px 10px; margin-top:0; }
