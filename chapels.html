@@ -11,7 +11,8 @@
   // same Light or Green screen as the map (the choice is saved by the homepage)
   function theme() {
     var t; try { t = localStorage.getItem("theme"); } catch (e) {}
-    document.documentElement.className = t && t !== "light" && t !== "day" ? "green" : "light";
+    var h = new Date().getHours(), dark = t === "auto" ? h < 6 || h >= 18 : t && t !== "light" && t !== "day";
+    document.documentElement.className = dark ? "green" : "light";
   }
   theme(); addEventListener("pageshow", theme); addEventListener("storage", theme);
 </script>
