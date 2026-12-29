@@ -2082,5 +2082,26 @@ drawMap();
   #zoom #west, #zoom #north, #zoom #south, #zoom #east { min-width:68px; font-size:1.2rem; }
   #zoom #zoomIn, #zoom #zoomOut { min-width:140px; }
 </style>
+<style>
+  /* no double-tap zoom (pinching to zoom the page still works) */
+  html, body, button, a, input, .mapbox, .mapbox * { touch-action:manipulation; }
+  #map .dot { -webkit-tap-highlight-color:transparent; }
+</style>
+<script>
+  // a near miss counts: a tap close to a marker chooses the nearest one
+  (function () {
+    var svg = document.getElementById("map");
+    svg.parentNode.addEventListener("click", function (e) {
+      if (!e.isTrusted || e.target.closest(".dot, button, a")) return;
+      var best = null, reach = matchMedia("(pointer: coarse)").matches ? 28 : 12;
+      [].forEach.call(svg.querySelectorAll(".dot"), function (d) {
+        if (d.style.display === "none") return;
+        var r = d.getBoundingClientRect(), far = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY);
+        if (far < reach) { reach = far; best = d; }
+      });
+      if (best) best.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+  })();
+</script>
 </body>
 </html>
