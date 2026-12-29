@@ -224,7 +224,7 @@
   <div id="home"></div>
 </div>
 <div class="c-find tbox" data-t="FIND A CHAPEL">
-  <p class="muted">Find Catholic chapels, schools, convents and seminaries around the world.</p>
+  <p class="lede">Find the closest Catholic chapel with assuredly valid orders. Schools, convents and seminaries too.</p>
   <details id="filters">
   <summary><span id="fsum">Filters: showing all</span></summary>
   <p class="muted flabel">Places</p>
@@ -485,10 +485,9 @@ function churchCard(box, c, label, best) {
   add(card, "p", typesOf(c).map(function (t) { return LABELS[t]; }).join(", ") + " | " + groupsOf(c).join(", "), "muted");
   add(card, "p", c.address);
   if (c.mass) add(card, "p", "Mass: " + c.mass);
-  if (c.phone) {
-    var line = add(card, "p", "Phone: ");
-    add(line, "a", c.phone).href = "tel:" + dial(c);
-  }
+  var go = add(card, "div", "", "nextstep");
+  if (c.phone) add(card, "p", "Phone: " + c.phone);
+  add(card, "p", "Confirm Mass times before you go.", "muted");
   if (c.email) add(add(card, "p", "Email: "), "a", c.email).href = "mailto:" + c.email;
   if (c.clergy) add(card, "p", "Clergy: " + c.clergy);
   if (c.note) add(card, "p", c.note);
@@ -496,14 +495,15 @@ function churchCard(box, c, label, best) {
   var place = encodeURIComponent(c.address);
   var google = "https://www.google.com/maps/dir/?api=1&destination=" + place;
   if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) {
-    link(card, "Get directions", "https://maps.apple.com/?daddr=" + place);
+    add(go, "a", "Directions").href = "https://maps.apple.com/?daddr=" + place;
     link(card, "Google Maps", google);
   } else if (/Android/.test(navigator.userAgent)) {
-    link(card, "Get directions", "geo:0,0?q=" + place);   // the phone opens its map app, or asks which one
+    add(go, "a", "Directions").href = "geo:0,0?q=" + place;   // the phone opens its map app, or asks which one
     link(card, "Google Maps", google);
   } else {
-    link(card, "Get directions", google);
+    var d = add(go, "a", "Directions"); d.href = google; d.target = "_blank"; d.rel = "noopener";
   }
+  if (c.phone) add(go, "a", "Call").href = "tel:" + dial(c);
   if (/^https?:\/\//i.test(c.website || "")) link(card, "Visit website", c.website);
   if (/^https?:\/\//i.test(c.source || "")) link(card, "Where this information came from", c.source);
   var acts = add(card, "div", "", "acts");
@@ -727,7 +727,7 @@ function setupMap(svg, project, shape, geo) {
   var you = null, near = null, plot = 0, tracing = false, began = 0;
   var proj = d3.geoOrthographic().clipAngle(90).precision(.4);
   var line = shape("line", { "class": "range" });
-  var home = shape("path", { d: "M0 0L-13 -21A15.4 15.4 0 1 1 13 -21ZM-5 -29a5 5 0 1 0 10 0a5 5 0 1 0 -10 0", "class": "you" });
+  var home = shape("path", { d: "M0 0L-7 -12H-13V-38H13V-12H7ZM-5 -30H5V-20H-5Z", "class": "you" });
   var label = shape("text", { "class": "label", "text-anchor": "middle" });
   var samples = ["country", "border", "lake"].map(function (n) { return shape("path", { d: "", "class": n }); });
   svg.classList.add("oncanvas"); box.classList.add("on");
@@ -939,6 +939,8 @@ function setupMap(svg, project, shape, geo) {
   function range(here, nearest) {
     you = [here.lon, here.lat];
     near = nearest && nearest.church;
+    if (!picked) { var was = svg.querySelector(".on"); if (was) was.classList.remove("on"); }
+    svg.found = near && near.dot;
     var t = picked || near;
     if (t) {
       var end = [t.lon, t.lat], d = Math.max(d3.geoDistance(you, end), .01), m = d3.geoInterpolate(you, end)(.5);
@@ -1808,18 +1810,23 @@ drawMap();
   // plotted course: after a search the line draws out to the closest chapel
   var flight = 0, due = false, last = "";
   svg.addEventListener("plotted", function () { if (due) course(); });
+  function lockOn() {
+    if (!svg.found) return;
+    if (!svg.querySelector(".on")) svg.found.classList.add("on");
+    follow(true);
+  }
   function course() {
     if (svg.classList.contains("tracing")) return;           // wait for the coastlines
     var line = svg.querySelector("line.range"), label = svg.querySelector("text.label");
     if (!line || line.style.display === "none") return;
     due = false;
     var key = ["x1", "y1", "x2", "y2"].map(function (a) { return Math.round(line.getAttribute(a)); }).join();
-    if (key === last) return;                                // already drawn, as when driving distances arrive
+    if (key === last) return lockOn();                       // already drawn, as when driving distances arrive
     last = key;
     var full = label.textContent, view = svg.getAttribute("viewBox"), from = null;
     var x1 = +line.getAttribute("x1"), y1 = +line.getAttribute("y1"), x2 = +line.getAttribute("x2"), y2 = +line.getAttribute("y2");
     type(status, "> course plotted \u00b7 " + full);
-    if (calm) return;
+    if (calm) return lockOn();
     cancelAnimationFrame(flight);
     line.setAttribute("x2", x1); line.setAttribute("y2", y1); label.textContent = "";
     flight = requestAnimationFrame(function step(t) {
@@ -1828,7 +1835,7 @@ drawMap();
       var f = Math.min(1, (t - from) / 900);
       line.setAttribute("x2", x1 + (x2 - x1) * f); line.setAttribute("y2", y1 + (y2 - y1) * f);
       label.textContent = full.slice(0, Math.round(full.length * f));
-      if (f < 1) flight = requestAnimationFrame(step);
+      if (f < 1) flight = requestAnimationFrame(step); else lockOn();
     });
   }
   new MutationObserver(function (list) {
@@ -1971,6 +1978,55 @@ drawMap();
   @supports not selector(::-webkit-scrollbar) { * { scrollbar-color:var(--bar) var(--bar-bg); } }
 </style>
 <style>
+  /* 1. easier small print */
+  html.green { --dim:#7fd99a; }
+  #cal .cal-key, #cal .cal-key + p { font-size:.88rem !important; }
+  .lede { color:var(--text); margin:0 0 10px; }
+  /* 3. next-step buttons */
+  .nextstep { display:flex; gap:8px; margin:10px 0 6px; }
+  .nextstep a { flex:1; text-align:center; padding:11px 8px; border:2px solid var(--g); color:var(--g); text-decoration:none; text-transform:uppercase; letter-spacing:.14em; font-weight:bold; }
+  .nextstep a:hover, .nextstep a:focus { background:var(--g); color:#000; }
+  html.light:not(.green) .nextstep a:hover, html.light:not(.green) .nextstep a:focus { color:#fbf6e8; }
+  /* 5. back link in the top left, above the drawing */
+  section#cal > p.back { margin:8px 0 0 !important; width:fit-content; position:relative; z-index:1; }
+  section#cal > p.back + .scene { margin-top:-18px; }
+  /* Green screen: vestment colors become line patterns */
+  html.green #cal .cal-line { height:6px; box-shadow:none; }
+  html.green .cal-line.cal-W, html.green .vk.cal-W { background:transparent; box-shadow:inset 0 0 0 1px #33ff66 !important; }
+  html.green .cal-line.cal-R, html.green .vk.cal-R { background:#33ff66; }
+  html.green .cal-line.cal-V, html.green .vk.cal-V { background:repeating-linear-gradient(90deg,#33ff66 0 10px,transparent 10px 15px); }
+  html.green .cal-line.cal-G, html.green .vk.cal-G { background:repeating-linear-gradient(90deg,#33ff66 0 3px,transparent 3px 7px); }
+  html.green .cal-line.cal-B, html.green .vk.cal-B { background:linear-gradient(#33ff66 0 1px,transparent 1px 5px,#33ff66 5px 6px); box-shadow:none; }
+  html.green .cal-line.cal-P, html.green .vk.cal-P { background:repeating-linear-gradient(90deg,#33ff66 0 12px,transparent 12px 15px,#33ff66 15px 18px,transparent 18px 21px); }
+  .in-green { display:none; } html.green .in-green { display:inline; } html.green .in-light { display:none; }
+  .vkey { display:none; }
+  html.green #cal .vkey { display:flex; flex-wrap:wrap; gap:4px 14px; margin:4px 0 0; font-size:.85rem; color:var(--dim); }
+  .vkey span { display:inline-flex; align-items:center; gap:6px; }
+  .vkey .vk { display:inline-block; width:24px; height:6px; }
+</style>
+<script>
+  // Calendar page: move the back link to the top, and add the pattern key for the green screen
+  (function () {
+    var page = document.getElementById("cal");
+    function tidy() {
+      var key = page.querySelector(".cal-key"), link = page.querySelector('a[href="#"]');
+      if (!key || !link) return false;
+      link.parentNode.className = "back";
+      page.insertBefore(link.parentNode, page.firstChild);
+      var v = document.createElement("p"); v.className = "vkey";
+      [["W","White"],["R","Red"],["V","Violet"],["G","Green"],["B","Black"],["P","Rose"]].forEach(function (c) {
+        var item = document.createElement("span"), bar = document.createElement("i");
+        bar.className = "vk cal-" + c[0]; item.append(bar, c[1]); v.appendChild(item);
+      });
+      key.after(v);
+      var note = v.nextElementSibling;   // the note under the key talks about colors
+      if (note) note.innerHTML = note.innerHTML.replace("The colored line is the vestment color.", '<span class="in-light">The colored line is the vestment color.</span><span class="in-green">The line pattern shows the vestment color.</span>');
+      return true;
+    }
+    if (!tidy()) new MutationObserver(function (m, seen) { if (tidy()) seen.disconnect(); }).observe(page, { childList: true, subtree: true });
+  })();
+</script>
+<style>
   .c-map.tbox { position:relative; }
   #resetMap { position:absolute; top:-.95em; right:10px; width:auto; min-width:0; margin:0; padding:2px 10px; font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; background:#000; color:var(--g); border:1px solid var(--g); clip-path:none; z-index:5; }
   #resetMap[hidden] { display:none; }
@@ -1997,9 +2053,9 @@ drawMap();
 </script>
 <style>
   /* your location: a line-drawn pin in the screen's ink */
-  #map .you { fill:#000 !important; stroke:var(--g); stroke-width:1.8; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+  #map .you { fill:#000 !important; stroke:var(--g); stroke-width:1.8; stroke-linejoin:miter; vector-effect:non-scaling-stroke; }
   html.green #map .you { fill:#000 !important; stroke:#33ff66 !important; }
-  html.light:not(.green) #map .you { fill:#fff !important; stroke:#2b2117; }
+  html.light:not(.green) #map .you { fill:#f3ebd6 !important; stroke:#9c2f2a; }
 </style>
 </body>
 </html>
