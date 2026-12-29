@@ -796,9 +796,7 @@ function setupMap(svg, project, shape, geo) {
     ctx.fillStyle = L.space; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = L.star;
     stars.forEach(function (s) { ctx.globalAlpha = s[3]; ctx.fillRect(s[0], s[1], s[2], s[2]); });
-    ctx.globalAlpha = .28; ctx.strokeStyle = L.rim; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.arc(f.x, f.y, view.s + 9, 0, 7); ctx.stroke();
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1; ctx.strokeStyle = L.rim;
     ctx.beginPath(); ctx.arc(f.x, f.y, view.s, 0, 7); ctx.fillStyle = L.sea; ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
   }
   // grid lines get closer together as you zoom in
@@ -838,9 +836,41 @@ function setupMap(svg, project, shape, geo) {
     return g.coordinates && g.coordinates.length ? { type: g.type, coordinates: thin(g.coordinates) } : g;
   }
   var light = { country: lighter(geo.fine.country), border: lighter(geo.fine.border), lake: geo.fine.lake };
+  // each outline once, with a circle around it, so ones out of sight can be skipped
+  var cache = new Map();
+  function pieces(g) {
+    if (!g) return [];
+    if (cache.has(g)) return cache.get(g);
+    var out = [];
+    function add(type, coords, pts) {
+      var mid = d3.geoCentroid({ type: "MultiPoint", coordinates: pts }), r = 0;
+      pts.forEach(function (p) { r = Math.max(r, d3.geoDistance(mid, p)); });
+      out.push({ g: { type: type, coordinates: coords }, mid: mid, r: r });
+    }
+    (function walk(o) {
+      if (!o) return;
+      if (o.features) return o.features.forEach(walk);
+      if (o.geometries) return o.geometries.forEach(walk);
+      if (o.geometry !== undefined) return walk(o.geometry);
+      var c = o.coordinates;
+      if (o.type === "Polygon") add("Polygon", c, c[0]);
+      else if (o.type === "MultiPolygon") c.forEach(function (p) { add("Polygon", p, p[0]); });
+      else if (o.type === "LineString") add("LineString", c, c);
+      else if (o.type === "MultiLineString") c.forEach(function (l) { add("LineString", l, l); });
+    })(g);
+    cache.set(g, out);
+    return out;
+  }
+  function seen(g) {
+    var f = set(), far = Math.hypot(Math.max(f.x, W - f.x), Math.max(f.y, H - f.y));
+    var reach = far < view.s ? Math.asin(far / view.s) : Math.PI / 2, mid = proj.invert([f.x, f.y]);
+    return { type: "GeometryCollection", geometries: pieces(g).filter(function (p) {
+      return p.r > 1.4 || d3.geoDistance(mid, p.mid) < reach + p.r + .03;
+    }).map(function (p) { return p.g; }) };
+  }
   function layers(L) {
     var g = view.s < 1200 ? light : geo.fine;
-    return [[d3.geoGraticule().step([spacing(), spacing()])(), L.country, .5], [g.border, L.border, 1], [g.country, L.country, 1], [g.lake, L.lake, 1]];
+    return [[d3.geoGraticule().step([spacing(), spacing()])(), L.country, .5], [seen(g.border), L.border, 1], [seen(g.country), L.country, 1], [seen(g.lake), L.lake, 1]];
   }
   // the outlines as screen points, leaving out any too close together to see
   function record(L) {
@@ -889,8 +919,13 @@ function setupMap(svg, project, shape, geo) {
     backdrop(L); pen();
     strokes(rings, function (r) { return r.p.length > 3 && [0, r.p.length / 2 - 1]; });
     degrees(L);
+    shown = stamp();
   }
   function draw() { paint(); place(); }
+  // Coming back from another screen, or a phone's toolbar sliding away, changes nothing: keep the picture.
+  var shown = "";
+  function stamp() { return [svg.clientWidth, svg.clientHeight, window.devicePixelRatio, document.documentElement.className, view.lon, view.lat, view.s].join(); }
+  function refresh() { if (svg.clientWidth && !tracing && stamp() !== shown) draw(); }
 
   // the coastlines trace themselves in, like a pen plotter
   // each frame adds only the next stretch of line, so the page stays free to scroll
@@ -898,7 +933,7 @@ function setupMap(svg, project, shape, geo) {
     cancelAnimationFrame(plot);
     if (!size()) return;
     var L = look(), rings = record(L), done = 0, from = null;
-    tracing = true; began = Date.now(); svg.classList.add("tracing");
+    tracing = true; began = Date.now(); svg.classList.add("tracing"); shown = stamp();
     backdrop(L);
     plot = requestAnimationFrame(function step(t) {
       from = from || t;
@@ -958,8 +993,8 @@ function setupMap(svg, project, shape, geo) {
   });
   el("zoomOut").addEventListener("click", function () { zoomTo(1 / 1.6); });
   el("theme").addEventListener("click", function () { setTimeout(function () { if (!tracing) paint(); }, 0); });
-  window.addEventListener("resize", draw);
-  if (window.ResizeObserver) new ResizeObserver(function () { if (!tracing) draw(); }).observe(svg);
+  window.addEventListener("resize", refresh);
+  if (window.ResizeObserver) new ResizeObserver(refresh).observe(svg);
   draw();
   return { place: place, range: range, show: show, pan: pan, clear: function () { you = near = null; place(); } };
 }
