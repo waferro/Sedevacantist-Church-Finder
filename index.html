@@ -134,10 +134,10 @@
 <script>
   // ?theme=light or ?theme=green in the address works too
   (function () {
-    var t = (/[?&]theme=(light|green|dark|amber|color|day)/.exec(location.search) || [])[1];
+    var t = (/[?&]theme=(light|green|dark|amber|color|day|auto)/.exec(location.search) || [])[1];
     try { if (t) localStorage.setItem("theme", t); else t = localStorage.getItem("theme"); } catch (e) {}
     // older saved dark choices (night colour, amber) count as Green
-    var dark = t && t !== "light" && t !== "day";
+    var h = new Date().getHours(), dark = t === "auto" ? h < 6 || h >= 18 : t && t !== "light" && t !== "day";
     var c = document.documentElement.classList;
     if (dark) c.add("green"); else c.add("light");
   })();
@@ -1501,17 +1501,27 @@ drawMap();
 <script>
   (function () {
     var b = document.getElementById("theme"), root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]');
+    // Light, Green, or Auto: Light from 6 in the morning to 6 in the evening, Green overnight
     function now() { return root.classList.contains("green") ? "green" : "light"; }
+    function saved() { try { return localStorage.getItem("theme"); } catch (e) { return null; } }
+    var mode = saved() === "auto" ? "auto" : now();
+    function byClock() { var h = new Date().getHours(); return h >= 6 && h < 18 ? "light" : "green"; }
+    function wear(t) { root.classList.toggle("light", t === "light"); root.classList.toggle("green", t === "green"); }
     function show() {
-      b.textContent = "Screen: " + (now() === "green" ? "Green" : "Light");
+      b.textContent = "Screen: " + { light: "Light", green: "Green", auto: "Auto" }[mode];
       if (meta) meta.content = now() === "light" ? "#f3ebd6" : "#000000";
     }
     b.addEventListener("click", function () {
-      var dark = now() === "light";
-      root.classList.toggle("light", !dark); root.classList.toggle("green", dark);
-      try { localStorage.setItem("theme", dark ? "green" : "light"); } catch (e) {}
-      show();
+      mode = mode === "light" ? "green" : mode === "green" ? "auto" : "light";
+      wear(mode === "auto" ? byClock() : mode);
+      try { localStorage.setItem("theme", mode); } catch (e) {}
+      show(); window.dispatchEvent(new Event("resize"));
     });
+    function follow() {
+      if (mode !== "auto" || document.hidden || byClock() === now()) return;
+      wear(byClock()); show(); window.dispatchEvent(new Event("resize"));
+    }
+    setInterval(follow, 60000); document.addEventListener("visibilitychange", follow);
     show();
   })();
 </script>
