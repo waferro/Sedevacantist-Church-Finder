@@ -2178,7 +2178,7 @@ drawMap();
       // the key to the symbols waits behind a button
       var key = page.querySelector(".cal-key");
       if (key && !key.closest(".cal-fold")) {
-        var d = fold("What the symbols mean"); key.before(d); d.appendChild(key);
+        var d = fold("Symbol legend"); key.before(d); d.appendChild(key);
         [].forEach.call(key.children, function (c) { if (c.querySelector(".cal-diff")) c.classList.add("cal-gone"); });
       }
       var note = page.querySelector(".cal-priest");
@@ -2213,6 +2213,46 @@ drawMap();
     }
     new MutationObserver(plain).observe(document.body, { childList: true, subtree: true });
     plain();
+  })();
+</script>
+<style>
+  /* the chosen day flashes like the chosen marker on the map */
+  #cal .cal-cell.cal-picked, #cal .cal-cell.cal-picked:hover { animation:dayflash .7s steps(1) infinite; }
+  @keyframes dayflash { 0% { background:var(--g); color:var(--on); } 50% { background:transparent; color:var(--g); } }
+  #cal .cal-grid { --on:#000; }
+  html.light:not(.green) #cal .cal-grid { --on:#f3ebd6; --g:#9c2f2a; }
+  #cal .cal-cell.cal-picked .cal-num { color:inherit; background:transparent; }
+  #cal .cal-cell.cal-picked .cal-icons svg { animation:iconflash .7s steps(1) infinite; }
+  @keyframes iconflash { 0% { stroke:var(--on); } 50% { stroke:var(--g); } }
+  @media (prefers-reduced-motion: reduce) { #cal .cal-cell.cal-picked { animation:none; background:var(--g); color:var(--on); } #cal .cal-cell.cal-picked .cal-icons svg { animation:none; stroke:var(--on); } }
+</style>
+<style>
+  /* calendar: a short "coming up" list, and a roomier month on big screens */
+  .cal-upnext { margin-top:16px; border:1px solid var(--line); padding:4px 16px 10px; }
+  .cal-upnext h3 { margin:10px 0 4px; font-size:.85rem; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); }
+  #cal .cal-upnext button { display:block; width:100%; margin:0; padding:9px 0; border:0; border-top:1px solid var(--line); background:transparent; color:var(--text); text-align:left; text-transform:none; letter-spacing:0; font-size:.95rem; }
+  #cal .cal-upnext button span { display:block; }
+  #cal .cal-upnext button .cal-small { color:var(--dim); font-size:.8rem; }
+  @media (min-width:1000px) and (min-height:760px) { #cal #scene, #scene { height:clamp(150px, 29vh, 260px) !important; } }
+  @media (min-width:1000px) and (min-height:650px) { #cal .cal-cell { min-height:calc((100vh - 410px) / 6); justify-content:center; } #cal .cal-cell .cal-num { font-size:1.15rem; } }
+</style>
+<script>
+  (function () {
+    var page = document.getElementById("cal");
+    function upnext() {
+      var day = page.querySelector("[aria-live]"), from = document.querySelectorAll("#calendar .cal-soon");
+      if (!day || !day.querySelector(".cal-row") || day.querySelector(".cal-upnext") || !from.length) return;
+      var box = document.createElement("div"), h = document.createElement("h3");
+      box.className = "cal-upnext"; h.textContent = "Coming up"; box.appendChild(h);
+      [].forEach.call(from, function (b) {
+        var copy = document.createElement("button"); copy.type = "button"; copy.innerHTML = b.innerHTML;
+        copy.addEventListener("click", function () { b.click(); window.dispatchEvent(new HashChangeEvent("hashchange")); });
+        box.appendChild(copy);
+      });
+      day.appendChild(box);
+    }
+    new MutationObserver(upnext).observe(page, { childList: true, subtree: true });
+    upnext();
   })();
 </script>
 </body>
