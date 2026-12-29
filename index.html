@@ -2178,7 +2178,7 @@ drawMap();
       // the key to the symbols waits behind a button
       var key = page.querySelector(".cal-key");
       if (key && !key.closest(".cal-fold")) {
-        var d = fold("What the symbols mean"); key.before(d); d.appendChild(key);
+        var d = fold("Symbol legend"); key.before(d); d.appendChild(key);
         [].forEach.call(key.children, function (c) { if (c.querySelector(".cal-diff")) c.classList.add("cal-gone"); });
       }
       var note = page.querySelector(".cal-priest");
