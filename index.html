@@ -224,7 +224,7 @@
   <div id="home"></div>
 </div>
 <div class="c-find tbox" data-t="FIND A CHAPEL">
-  <p class="muted">Find sedevacantist chapels, schools, convents and seminaries around the world.</p>
+  <p class="muted">Find Catholic chapels, schools, convents and seminaries around the world.</p>
   <details id="filters">
   <summary><span id="fsum">Filters: showing all</span></summary>
   <p class="muted flabel">Places</p>
@@ -253,6 +253,7 @@
   <p id="status" role="status"></p>
 </div>
 <div class="c-map tbox" data-t="MAP">
+  <button type="button" id="resetMap" hidden>Reset</button>
   <div id="regions" role="group" aria-label="Part of the world"></div>
   <svg id="map" viewBox="82 250 270 180.55" role="group" aria-label="World map showing listed locations"></svg>
   <div id="zoom" hidden>
@@ -726,7 +727,7 @@ function setupMap(svg, project, shape, geo) {
   var you = null, near = null, plot = 0, tracing = false, began = 0;
   var proj = d3.geoOrthographic().clipAngle(90).precision(.4);
   var line = shape("line", { "class": "range" });
-  var home = shape("path", { d: "M-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0", "class": "you" });
+  var home = shape("path", { d: "M0 0L-13 -21A15.4 15.4 0 1 1 13 -21ZM-5 -29a5 5 0 1 0 10 0a5 5 0 1 0 -10 0", "class": "you" });
   var label = shape("text", { "class": "label", "text-anchor": "middle" });
   var samples = ["country", "border", "lake"].map(function (n) { return shape("path", { d: "", "class": n }); });
   svg.classList.add("oncanvas"); box.classList.add("on");
@@ -744,8 +745,8 @@ function setupMap(svg, project, shape, geo) {
     var f = frame(s);
     return { lon: lon + Math.asin(clamp((f.x - 487.5) / s, -.8, .8)) / RAD, lat: clamp(lat - Math.asin(clamp((f.y - 326) / s, -.8, .8)) / RAD, -75, 75), s: s };
   }
-  // USA: as close as it can be while still holding Alaska and Hawaii
-  var HOME = { lon: -122, lat: 46, s: 710 }, view = HOME;
+  // The opening view: all of North America, the same as its button
+  var HOME = aim(-110, 41, 536.5), view = HOME;
   function set() {
     var f = frame(view.s);
     proj.scale(view.s).translate([f.x, f.y]).rotate([-view.lon, -view.lat, f.tilt]);
@@ -946,7 +947,6 @@ function setupMap(svg, project, shape, geo) {
   }
   function show(b) {                         // b: west, east, south, north
     var lon = (b[0] + b[1]) / 2, lat = (b[2] + b[3]) / 2;
-    if (b[0] === -126 && b[3] === 50) return go(HOME);
     if (b[1] - b[0] >= 360) return go(aim(-40, 22, MINS));
     var wide = Math.sin(Math.min(160, (b[1] - b[0]) * Math.cos(lat * RAD)) / 2 * RAD), tall = Math.sin(Math.min(160, b[3] - b[2]) / 2 * RAD);
     go(aim(lon, lat, Math.max(330, Math.min(900 / (2 * wide), 600 / (2 * tall)))));
@@ -965,7 +965,7 @@ function setupMap(svg, project, shape, geo) {
   window.addEventListener("resize", draw);
   if (window.ResizeObserver) new ResizeObserver(function () { if (!tracing) draw(); }).observe(svg);
   draw();
-  return { place: place, range: range, show: show, pan: pan };
+  return { place: place, range: range, show: show, pan: pan, clear: function () { you = near = null; place(); } };
 }
 
 function loadScript(src) {
@@ -1664,7 +1664,7 @@ drawMap();
 <script>
 (function () {
   // west, east, south, north: each continent from end to end
-  var REGIONS = [["USA", [-126, -66, 24, 50]], ["N. America", [-170, -50, 7, 75]], ["S. America", [-82, -34, -56, 13]], ["Europe", [-25, 45, 34, 72]],
+  var REGIONS = [["N. America", [-170, -50, 7, 75]], ["S. America", [-82, -34, -56, 13]], ["Europe", [-25, 45, 34, 72]],
                  ["Africa", [-19, 52, -36, 38]], ["Asia", [26, 180, -11, 77]], ["Oceania", [110, 180, -48, 0]], ["World", [-180, 180, -56, 80]]];
   var bar = document.getElementById("regions"), buttons = [];
   function mark(on) { buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b === on)); }); }
@@ -1682,7 +1682,7 @@ drawMap();
   document.getElementById("searchForm").addEventListener("submit", function () { mark(null); });
   document.getElementById("locate").addEventListener("click", function () { mark(null); });
   var note = document.getElementById("mapNote"), tip = "Pick a region and tap a marker for details. The arrows turn the globe. Zoom in heads for the marker you chose.";
-  // open on the USA, where most listings are
+  // open on North America, where most listings are
   var started = setInterval(function () { if (mapApi) { clearInterval(started); if (!lastHere) mapApi.show(REGIONS[0][1]); } }, 100);
   new MutationObserver(function () { if (note.textContent.indexOf("Pinch") >= 0) note.textContent = tip; }).observe(note, { childList: true });
   if (note.textContent.indexOf("Pinch") >= 0) note.textContent = tip;
@@ -1785,7 +1785,7 @@ drawMap();
   function sector(label) {
     setTimeout(function () { var n = inView(); type(status, "> " + label + " \u00b7 " + n + (n === 1 ? " site" : " sites")); }, 120);
   }
-  var region = "SECTOR: USA";
+  var region = "SECTOR: N. AMERICA";
   // marker lock: brackets close in on the chosen chapel and its name prints under them
   function follow(fresh) {
     var dot = svg.querySelector(".dot.on");
@@ -1836,6 +1836,7 @@ drawMap();
   }).observe(results, { childList: true });
   // a quicker trace for the arrows and zoom, so the map stays snappy
   function replot() { setTimeout(function () { window.plotMap && plotMap(600); }, 60); }
+  el("resetMap").addEventListener("click", function () { cancelAnimationFrame(flight); last = ""; due = false; });
   // region buttons, arrows, zoom and the screen button
   document.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button") : null;
@@ -1968,6 +1969,37 @@ drawMap();
   ::-webkit-scrollbar-thumb { background:var(--bar); border:3px solid var(--bar-bg); border-radius:0; min-height:40px; }
   ::-webkit-scrollbar-corner { background:var(--bar-bg); }
   @supports not selector(::-webkit-scrollbar) { * { scrollbar-color:var(--bar) var(--bar-bg); } }
+</style>
+<style>
+  .c-map.tbox { position:relative; }
+  #resetMap { position:absolute; top:-.95em; right:10px; width:auto; min-width:0; margin:0; padding:2px 10px; font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; background:#000; color:var(--g); border:1px solid var(--g); clip-path:none; z-index:5; }
+  #resetMap[hidden] { display:none; }
+  #resetMap::before, #resetMap::after { content:none; }
+  html.light:not(.green) #resetMap { background:#f3ebd6; }
+</style>
+<script>
+  // Reset: clear the search and the chosen marker, and go back to the opening view
+  (function () {
+    var button = document.getElementById("resetMap");
+    function get(id) { return document.getElementById(id); }
+    function check() { button.hidden = !(get("results").firstChild || get("picked").firstChild || get("status").textContent); }
+    ["results", "picked", "status"].forEach(function (id) { new MutationObserver(check).observe(get(id), { childList: true, characterData: true, subtree: true }); });
+    button.addEventListener("click", function () {
+      latest++; showing++; lastHere = null;      // also drops a search that is still on its way
+      newSearch();
+      get("query").value = ""; get("status").textContent = ""; get("results").textContent = "";
+      if (mapApi) mapApi.clear();
+      var home = document.querySelector("#regions button");
+      if (home) home.click();
+    });
+    check();
+  })();
+</script>
+<style>
+  /* your location: a line-drawn pin in the screen's ink */
+  #map .you { fill:#000 !important; stroke:var(--g); stroke-width:1.8; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+  html.green #map .you { fill:#000 !important; stroke:#33ff66 !important; }
+  html.light:not(.green) #map .you { fill:#fff !important; stroke:#2b2117; }
 </style>
 </body>
 </html>
