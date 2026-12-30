@@ -8,8 +8,8 @@
 <link rel="canonical" href="https://sedevacantistmap.com/">
 <!-- Home screen app -->
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=8">
-<link rel="icon" type="image/png" href="icon-192.png?v=8">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=16">
+<link rel="icon" type="image/png" href="icon-192.png?v=16">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -725,7 +725,7 @@ function setupMap(svg, project, shape, geo) {
   var you = null, near = null, plot = 0, tracing = false, began = 0;
   var proj = d3.geoOrthographic().clipAngle(90).precision(.4);
   var line = shape("line", { "class": "range" });
-  var home = shape("path", { d: "M0 0L-7 -12H-13V-38H13V-12H7ZM-5 -30H5V-20H-5Z", "class": "you" });
+  var home = shape("path", { d: "M0 0L-7 -12H-13V-38H13V-12H7ZM-7 -32H7V-18H-7Z", "class": "you" });
   var label = shape("text", { "class": "label", "text-anchor": "middle" });
   var samples = ["country", "border", "lake"].map(function (n) { return shape("path", { d: "", "class": n }); });
   svg.classList.add("oncanvas"); box.classList.add("on");
@@ -2119,6 +2119,10 @@ drawMap();
   #map .you { fill:#000 !important; stroke:var(--g); stroke-width:1.8; stroke-linejoin:miter; vector-effect:non-scaling-stroke; }
   html.green #map .you { fill:#000 !important; stroke:#33ff66 !important; }
   html.light:not(.green) #map .you { fill:#f3ebd6 !important; stroke:#9c2f2a; }
+  /* the pin is solid, with its middle left open */
+  #map .you, html.green #map .you { fill:var(--g) !important; fill-rule:evenodd; }
+  html.green #map .you { fill:#33ff66 !important; }
+  html.light:not(.green) #map .you { fill:#9c2f2a !important; }
 </style>
 <style>
   /* chosen marker: the whole shape flashes solid in one color, with no pale center */
@@ -2236,5 +2240,46 @@ drawMap();
   @keyframes iconflash { 0% { stroke:var(--on); } 50% { stroke:var(--g); } }
   @media (prefers-reduced-motion: reduce) { #cal .cal-cell.cal-picked { animation:none; background:var(--g); color:var(--on); } #cal .cal-cell.cal-picked .cal-icons svg { animation:none; stroke:var(--on); } }
 </style>
+<style>
+  #cal .cal-disp, .cal-disp { display:block; margin-top:6px; font-size:.9em; font-style:italic; }
+</style>
+<script>
+  // U.S. days when fasting or abstinence was often dispensed. A bishop or priest decides, so the day stays marked.
+  (function () {
+    var M = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    // m is 1-12. Returns the reason, or "" for an ordinary day
+    function reason(y, m, d) {
+      var w = new Date(y, m - 1, d).getDay(), md = m * 100 + d;
+      if (w === 0) return "";
+      if (m === 11 && w === 5 && d >= 23 && d <= 29) return "the day after Thanksgiving";
+      if (md === 317) return "St. Patrick\u2019s Day";
+      return { 222: "Washington\u2019s Birthday", 530: "Memorial Day", 704: "Independence Day", 1012: "Columbus Day", 1111: "Armistice Day" }[md] || "";
+    }
+    function words(why, text) {
+      return "In the U.S. this " + (/Thanksgiving|^St\./.test(why) ? "was often" : "could be") + " dispensed for " + why + (/^St\./.test(why) ? " (the fast, in many places)" : "") + ". It isn\u2019t automatic, so ask your priest.";
+    }
+    function penance(text) { return /fast|abstinence/i.test(text.replace(/no fast( or abstinence)?/gi, "").replace(/Fasting and abstinence/g, "")); }
+    function add(where, why) {
+      var n = document.createElement("span"); n.className = "cal-disp"; n.textContent = words(why); where.appendChild(n);
+    }
+    function mark() {
+      var page = document.getElementById("cal"), head = page && page.querySelector(".cal-date");
+      var m = head && head.textContent.match(/, (\w+) (\d+), (\d+)/);
+      var why = m ? reason(+m[3], M.indexOf(m[1]) + 1, +m[2]) : "";
+      if (why) [].forEach.call(page.querySelectorAll(".cal-row"), function (row) {
+        var label = row.querySelector(".cal-label");
+        if (label && /^Fasting/.test(label.textContent) && !row.querySelector(".cal-disp") && penance(row.textContent)) add(row, why);
+      });
+      // the Today box on the front page
+      var now = new Date(), today = reason(now.getFullYear(), now.getMonth() + 1, now.getDate()), main = document.querySelector(".cal-main");
+      if (today && main && !main.querySelector(".cal-disp")) {
+        var lines = [].filter.call(main.children, function (c) { return c.classList.contains("cal-small"); });
+        if (lines.length > 1 && penance(lines[lines.length - 1].textContent)) add(main, today);
+      }
+    }
+    new MutationObserver(mark).observe(document.body, { childList: true, subtree: true });
+    mark();
+  })();
+</script>
 </body>
 </html>
