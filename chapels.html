@@ -35,6 +35,7 @@
   .em { flex:0 0 auto; width:108px; height:39px; fill:none; stroke-linejoin:miter; stroke-miterlimit:3; stroke-linecap:square; }
   h2 { flex-direction:column; gap:6px; text-align:center; } h2 + .site, h2 ~ .site { text-align:center; } h2 .em { width:172px; height:62px; }
   .em .back { stroke:var(--depth); stroke-width:8; } .em .edge { stroke:var(--g); stroke-width:8; } .em .core { stroke:var(--bg); stroke-width:4; }
+  html:not(.green) .em .edge, html:not(.green) .em .edge ~ .core { stroke:#9c2f2a; }
   html.light .em .back { display:none; }
   .site { margin:6px 0; overflow-wrap:anywhere; }
   article { margin:14px 0; } article p { margin:2px 0; overflow-wrap:anywhere; }
