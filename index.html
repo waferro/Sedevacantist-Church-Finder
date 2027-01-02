@@ -2216,10 +2216,10 @@ drawMap();
         var rows = [].filter.call(card.children, function (c) { return c.classList.contains("cal-row"); }), more = fold("For your missal"), feast, fast;
         rows.forEach(function (r) {
           var label = (r.querySelector(".cal-label") || {}).textContent || "";
-          if (/^Vestments/.test(label)) r.classList.add("cal-gone");
+          if (/^(Vestments|Rank)/.test(label)) r.classList.add("cal-gone");
           else if (/^Feast/.test(label)) feast = r;
           else if (/^Fasting/.test(label)) fast = r;
-          else if (/^(Rank|Commemorations|Mass to use|What to read)/.test(label)) more.appendChild(r);
+          else if (/^(Commemorations|Mass to use|What to read)/.test(label)) more.appendChild(r);
         });
         if (feast && fast) feast.after(fast);
         if (more.children.length > 1) card.appendChild(more);
@@ -2317,5 +2317,77 @@ drawMap();
   html:not(.green) .emb path[d^="M44.0 69.0"] { fill:#a82c27; stroke-width:.8; }
   html:not(.green) .emb path[d^="M33.4"], html:not(.green) .emb path[d^="M12.1"] { fill:#f3ebd6; }
 </style>
+<style>
+  .cal-other { display:none !important; }
+  .cal-differs { color:var(--dim); font-size:.9rem; margin:10px 0; }
+</style>
+<script>
+  // Show only the calendar chosen with the 1955 / Pre-1955 buttons (calendar.js itself prints both)
+  (function () {
+    var page = document.getElementById("cal"), NEW = "1955", OLD = "Pre-1955";
+    function chosen() {
+      var b = page.querySelector(".cal-versions button[aria-pressed=true]");
+      if (b) return b.textContent;
+      try { if (localStorage.getItem("calver") === "old") return OLD; } catch (e) {}
+      return NEW;
+    }
+    function hide(el, yes) { if (el.classList.contains("cal-other") !== yes) el.classList.toggle("cal-other", yes); }
+    function set(el, text) { if (el.textContent !== text) el.textContent = text; }
+    function all(el, q) { return [].slice.call(el.querySelectorAll(q)); }
+    function label(row) { return (row.querySelector(".cal-label") || {}).textContent || ""; }
+    // a row that lists both: everything after a tag belongs to that calendar
+    function split(row, want) {
+      var at = "", said = {};
+      [].forEach.call(row.children, function (c) {
+        if (c.classList.contains("cal-label") || c.classList.contains("cal-disp")) return;
+        var tag = c.querySelector(".cal-tag");
+        if (tag) { at = tag.textContent; hide(c, true); return; }
+        if (!at) return;
+        said[at] = (said[at] || "") + c.textContent; hide(c, at !== want);
+      });
+      if (at) hide(row, !said[want] || (/^(Notes|What to read)/.test(label(row)) && said[want] === "None"));
+      return !!at;
+    }
+    function fastOf(card) { var r = all(card, ".cal-row").filter(function (r) { return /^Fasting/.test(label(r)); })[0]; return r ? all(r, "p").map(function (p) { return p.textContent; }).join() : ""; }
+    function dayPart(want) {
+      var head = page.querySelector(".cal-date"); if (!head) return;
+      var box = head.parentNode, other = want === NEW ? OLD : NEW, differs = false, fast = false;
+      all(box, ".cal-cols > .card").forEach(function (card) {
+        var tag = card.querySelector(".cal-tag"), row = tag && tag.closest(".cal-row");
+        if (row) { hide(card, tag.textContent !== want); hide(row, true); }
+      });
+      var two = all(box, ".cal-cols > .card");
+      if (two.length === 2) { differs = true; fast = fastOf(two[0]) !== fastOf(two[1]); }
+      else all(box, ".card .cal-row").forEach(function (row) {
+        if (split(row, want) && /^(Feast|Fasting|Mass to use)/.test(label(row))) { differs = true; if (/^Fasting/.test(label(row))) fast = true; }
+      });
+      all(box, ".card > .cal-small").forEach(function (p) { if (/calendars agree today/.test(p.textContent)) hide(p, true); });
+      var note = box.querySelector(".cal-differs");
+      if (differs) {
+        if (!note) { note = document.createElement("p"); note.className = "cal-differs"; box.appendChild(note); }
+        set(note, "The " + other + " calendar differs on this day" + (fast ? ", including the fasting rules." : "."));
+      } else if (note) note.remove();
+    }
+    function todayBox(want) {
+      all(document, ".cal-main > span").forEach(function (line) {
+        var tag = line.querySelector(".cal-tag");
+        if (tag) { hide(line, tag.textContent !== want); hide(tag, true); return; }
+        if (!line.classList.contains("cal-small")) return;
+        if (/\(pre-1955\)/.test(line.textContent)) line.dataset.both = line.textContent.replace(/^(White|Red|Violet|Green|Black|Rose|Gold)\b[^.]*\.\s*/, "");
+        var m = /^(.*) \(1955\), (.*) \(pre-1955\)\.$/.exec(line.dataset.both || "");
+        if (m) { var t = want === NEW ? m[1] : m[2]; set(line, t.charAt(0).toUpperCase() + t.slice(1) + "."); }
+        else if (line.dataset.both) set(line, line.dataset.both);
+      });
+      all(document, "#calendar .cal-soon").forEach(function (b) {
+        var what = b.querySelector(".cal-what"), m = what && /\u00b7 (1955|Pre-1955): /.exec(what.textContent);
+        if (m) { b.dataset.ver = m[1]; set(what, what.textContent.replace(m[0], "\u00b7 ")); }
+        if (b.dataset.ver) hide(b, b.dataset.ver !== want);
+      });
+    }
+    function only() { var want = chosen(); dayPart(want); todayBox(want); }
+    new MutationObserver(only).observe(document.body, { childList: true, subtree: true });
+    only();
+  })();
+</script>
 </body>
 </html>
